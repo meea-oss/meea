@@ -3,187 +3,583 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b5fff" />
+  <meta name="theme-color" content="#F0F4F9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>移动电子眼联盟 · Meea</title>
-  <meta name="description" content="移动电子眼联盟（Meea）：公开会员编码查询、三步加入联盟、会员注销。" />
+  <title>移动电子眼联盟 · Meea 会员中心</title>
+  <meta name="description" content="移动电子眼联盟（Meea）会员系统：通过 8 位会员编码公开查验成员档案，三步轻松加入联盟或随时核验注销。" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app">
-    <!-- Desktop sidebar -->
-    <aside class="sidebar" aria-label="主导航">
-      <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">M</span><span><b>meea</b><small>移动电子眼联盟</small></span></a>
-      <nav class="nav" id="side-nav">
-        <button class="nav-item is-active" data-tab="lookup"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>公开查询</span></button>
-        <button class="nav-item" data-tab="join"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>加入联盟</span></button>
-        <button class="nav-item" data-tab="manage"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>会员管理</span></button>
-      </nav>
-      <p class="side-note">仅公开会员名、会员编码与公开头像。邮箱和车牌号永不公开。</p>
-    </aside>
+  <div class="app-shell">
+    <!-- Top App Bar (Desktop full width, Mobile compact sticky bar) -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <a href="/" class="brand-link" aria-label="移动电子眼联盟 Meea 首页">
+          <img src="/favicon.svg" alt="" class="brand-logo" width="32" height="32" />
+          <span class="brand-wordmark">
+            <strong>meea</strong>
+            <span class="brand-sub">移动电子眼联盟</span>
+          </span>
+        </a>
+      </div>
+      <span class="mobile-page-label" id="mobile-page-label" aria-hidden="true">公开查询</span>
+      <div class="top-bar-right">
+        <button type="button" class="top-chip" id="top-privacy-btn" aria-label="查看隐私与公开范围说明">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
+          <span>隐私保护</span>
+        </button>
+      </div>
+    </header>
 
-    <div class="content">
-      <header class="topbar">
-        <a href="/" class="brand brand-sm"><span class="brand-mark" aria-hidden="true">M</span><b>meea</b></a>
-        <h1 class="topbar-title" id="topbar-title">公开查询</h1>
-        <span class="topbar-spacer"></span>
-      </header>
+    <div class="app-body">
+      <!-- Desktop Navigation Drawer -->
+      <aside class="nav-drawer" aria-label="主导航">
+        <button type="button" class="drawer-fab" id="drawer-join-fab" data-tab="join">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>加入联盟</span>
+        </button>
 
-      <main class="page">
-        <!-- ========== LOOKUP ========== -->
-        <section class="view" id="view-lookup" data-view="lookup">
-          <div class="hero">
-            <p class="eyebrow">MEEA PUBLIC LOOKUP</p>
-            <h2>核验联盟会员</h2>
-            <p>输入 8 位会员编码，即时查看公开档案。</p>
+        <nav class="drawer-nav" aria-label="功能切换">
+          <button type="button" class="drawer-item is-active" data-tab="lookup">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>公开查询</span>
+          </button>
+          <button type="button" class="drawer-item" data-tab="join">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg>
+            <span>加入联盟</span>
+          </button>
+          <button type="button" class="drawer-item" data-tab="manage">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <span>会员管理</span>
+          </button>
+        </nav>
+
+        <div class="drawer-footer">
+          <div class="privacy-note-card">
+            <div class="privacy-note-head">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+              <span>公开边界说明</span>
+            </div>
+            <p>公开入口仅展示会员名、8 位会员编码与公开头像；电子邮箱与车牌号严格保密，永不对外返回。</p>
           </div>
+        </div>
+      </aside>
 
-          <form id="lookup-form" class="card" novalidate>
-            <label for="code-input" class="label">会员编码</label>
-            <div class="code-field">
-              <input id="code-input" class="input mono code-input" inputmode="text" autocapitalize="characters"
-                     autocomplete="off" spellcheck="false" maxlength="8" placeholder="3M4J3XMA" aria-describedby="lookup-msg" />
-              <button type="button" class="icon-btn" id="paste-btn" aria-label="粘贴编码">
-                <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+      <!-- Main Workspace -->
+      <main class="workspace">
+        <div class="workspace-inner">
+
+          <!-- ==================== VIEW 1: PUBLIC LOOKUP ==================== -->
+          <section class="view" id="view-lookup" data-view="lookup" aria-label="公开查询">
+            <div class="lookup-hero">
+              <div class="hero-emblem" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <circle cx="24" cy="24" r="22" fill="#E8F0FE" />
+                  <path d="M11 24c3.4-6 7.8-9 13-9s9.6 3 13 9c-3.4 6-7.8 9-13 9s-9.6-3-13-9Z" stroke="#1A73E8" stroke-width="2.4" fill="#FFFFFF" />
+                  <circle cx="24" cy="24" r="4.5" fill="#1A73E8" />
+                  <circle cx="35" cy="13" r="3" fill="#34A853" />
+                </svg>
+              </div>
+              <h1 class="view-title">公开查验联盟成员</h1>
+              <p class="view-subtitle">输入 8 位 36 进制会员编码，即时核验成员公开身份卡</p>
+            </div>
+
+            <!-- Google-style Pill Search Bar -->
+            <form id="lookup-form" class="search-section" novalidate>
+              <div class="search-pill" id="search-pill">
+                <span class="search-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                </span>
+                <input
+                  id="code-input"
+                  class="search-input mono"
+                  type="text"
+                  inputmode="text"
+                  autocapitalize="characters"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="8"
+                  placeholder="输入 8 位会员编码"
+                  aria-label="8 位会员编码"
+                  aria-describedby="lookup-msg"
+                />
+                <div class="search-pill-actions">
+                  <button type="button" class="pill-icon-btn is-hidden" id="clear-code-btn" aria-label="清空输入">
+                    <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                  <button type="button" class="pill-tonal-btn" id="paste-btn" aria-label="从剪贴板粘贴">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+                    <span>粘贴</span>
+                  </button>
+                  <button type="submit" class="pill-submit-btn" id="lookup-btn" aria-label="查询会员">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <span class="sr-only-mobile">查询</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 8-character subtle progress indicator -->
+              <div class="code-meter-row">
+                <div class="code-slots" id="code-slots" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span class="code-count" id="code-count">0 / 8</span>
+              </div>
+
+              <p class="search-status" id="lookup-msg" role="status" aria-live="polite">支持 0–9 与 A–Z，输满 8 位自动发起查询</p>
+            </form>
+
+            <!-- Result Area -->
+            <div id="lookup-result" class="result-area" aria-live="polite"></div>
+
+            <!-- My Saved Card Shortcut (shown if user registered on this device) -->
+            <section class="saved-banner is-hidden" id="my-card-banner" aria-label="本机会员卡">
+              <div class="saved-banner-info">
+                <img id="my-card-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
+                <div>
+                  <span class="saved-kicker">本机已加入 · 我的会员卡</span>
+                  <strong id="my-card-name">—</strong>
+                </div>
+              </div>
+              <button type="button" class="btn btn-tonal btn-sm" id="my-card-open">
+                <span class="mono" id="my-card-code">--------</span>
+                <span>查看</span>
               </button>
-            </div>
-            <div class="code-progress" aria-hidden="true"><i id="code-bar"></i></div>
-            <p class="hint" id="lookup-msg" role="status" aria-live="polite">由 0–9 与 A–Z 组成，共 8 位</p>
-            <button type="submit" class="btn btn-primary btn-block" id="lookup-btn">查询</button>
-          </form>
+            </section>
 
-          <div id="lookup-result" aria-live="polite"></div>
+            <!-- Recent Lookups -->
+            <section class="recent-section is-hidden" id="recent" aria-label="最近查询">
+              <div class="section-header">
+                <h2>最近查询</h2>
+                <button type="button" class="text-btn" id="recent-clear">清空记录</button>
+              </div>
+              <ul class="recent-chips" id="recent-list"></ul>
+            </section>
 
-          <section class="recent is-hidden" id="recent">
-            <div class="section-head"><h3>最近查询</h3><button class="link" id="recent-clear">清除</button></div>
-            <ul class="chips" id="recent-list"></ul>
+            <!-- Friendly Feature Strip (when idle & no result) -->
+            <section class="intro-cards" id="lookup-intro">
+              <article class="intro-tile">
+                <span class="tile-icon tile-blue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
+                </span>
+                <div>
+                  <h3>最小化公开</h3>
+                  <p>仅返回协议允许公开的头像、会员名与编码，隔离敏感信息。</p>
+                </div>
+              </article>
+              <article class="intro-tile">
+                <span class="tile-icon tile-green" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </span>
+                <div>
+                  <h3>链接一键直达</h3>
+                  <p>每张公开名片均支持分享直达链接，打开即可核验成员身份。</p>
+                </div>
+              </article>
+            </section>
           </section>
-        </section>
 
-        <!-- ========== JOIN ========== -->
-        <section class="view is-hidden" id="view-join" data-view="join">
-          <div id="join-flow">
-            <div class="stepper" aria-label="注册进度">
-              <div class="step is-active" data-step="1"><i>1</i><span>身份</span></div>
-              <div class="step-line"></div>
-              <div class="step" data-step="2"><i>2</i><span>验证信息</span></div>
-              <div class="step-line"></div>
-              <div class="step" data-step="3"><i>3</i><span>确认</span></div>
+          <!-- ==================== VIEW 2: JOIN ALLIANCE ==================== -->
+          <section class="view is-hidden" id="view-join" data-view="join" aria-label="加入联盟">
+            <div class="view-header-compact">
+              <h2 class="view-title">加入移动电子眼联盟</h2>
+              <p class="view-subtitle">3 步完成注册，立即生成专属 8 位公开会员编码</p>
             </div>
 
-            <form id="join-form" class="card" novalidate>
-              <!-- Step 1 -->
-              <div class="step-panel" data-panel="1">
-                <h2 class="card-title">设置公开身份</h2>
-                <p class="card-sub">这些信息将对所有人可见。</p>
-
-                <div class="preview">
-                  <img id="pv-avatar" alt="头像预览" />
-                  <div><b id="pv-name">你的会员名</b><small>公开预览</small></div>
+            <div id="join-flow">
+              <!-- Material Stepper -->
+              <div class="stepper" role="list" aria-label="注册步骤">
+                <div class="step is-active" data-step="1" role="listitem">
+                  <span class="step-dot">1</span>
+                  <span class="step-label">公开档案</span>
                 </div>
+                <div class="step-track" aria-hidden="true"><i id="step-track-1"></i></div>
+                <div class="step" data-step="2" role="listitem">
+                  <span class="step-dot">2</span>
+                  <span class="step-label">核验信息</span>
+                </div>
+                <div class="step-track" aria-hidden="true"><i id="step-track-2"></i></div>
+                <div class="step" data-step="3" role="listitem">
+                  <span class="step-dot">3</span>
+                  <span class="step-label">协议确认</span>
+                </div>
+              </div>
 
-                <label class="label" for="f-name">会员名 <em class="tag">公开</em></label>
-                <input id="f-name" class="input" maxlength="32" autocomplete="nickname" placeholder="1–32 个字符" />
-                <p class="err" data-err="name"></p>
+              <form id="join-form" class="surface-card" novalidate>
+                <!-- STEP 1: PUBLIC PROFILE -->
+                <div class="step-panel" data-panel="1">
+                  <!-- Live Member Card Preview -->
+                  <div class="live-preview-card" aria-label="名片实时预览">
+                    <div class="lp-top">
+                      <span class="lp-kicker">名片实时预览</span>
+                      <span class="lp-pill">公开展示内容</span>
+                    </div>
+                    <div class="lp-body">
+                      <img id="pv-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="头像实时预览" />
+                      <div class="lp-text">
+                        <strong id="pv-name">你的会员名</strong>
+                        <span class="mono">MEEA · 8 位编码提交后生成</span>
+                      </div>
+                    </div>
+                  </div>
 
-                <div class="label-row">
-                  <span class="label">公开头像 <em class="tag">公开</em></span>
-                  <div class="seg" role="tablist">
-                    <button type="button" class="is-active" id="mode-preset">随机</button>
-                    <button type="button" id="mode-github">GitHub</button>
+                  <div class="field-group">
+                    <div class="field-head">
+                      <label for="f-name" class="field-label">会员名</label>
+                      <span class="badge-chip badge-public">公开</span>
+                    </div>
+                    <div class="input-wrap">
+                      <input
+                        id="f-name"
+                        class="m-input"
+                        type="text"
+                        maxlength="32"
+                        autocomplete="nickname"
+                        placeholder="输入对外展示的昵称（1–32 个字符）"
+                      />
+                      <span class="char-counter" id="name-counter">0/32</span>
+                    </div>
+                    <p class="field-error" data-err="name" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="field-head">
+                      <span class="field-label">选择公开头像 <span class="badge-chip badge-public">公开</span></span>
+                      <div class="segmented-control" role="tablist" aria-label="头像来源">
+                        <button type="button" class="is-active" id="mode-preset" role="tab" aria-selected="true">系统头像</button>
+                        <button type="button" id="mode-github" role="tab" aria-selected="false">GitHub 头像</button>
+                      </div>
+                    </div>
+
+                    <!-- DiceBear Presets -->
+                    <div id="box-preset" class="avatar-panel">
+                      <div class="style-pills" id="style-pills" role="group" aria-label="头像风格筛选">
+                        <button type="button" class="filter-chip is-active" data-style="all">全部风格</button>
+                        <button type="button" class="filter-chip" data-style="shapes">几何</button>
+                        <button type="button" class="filter-chip" data-style="identicon">像素</button>
+                        <button type="button" class="filter-chip" data-style="bottts-neutral">机器人</button>
+                        <button type="button" class="filter-chip" data-style="thumbs">萌趣</button>
+                        <button type="button" class="filter-chip" data-style="rings">圆环</button>
+                        <button type="button" class="filter-chip" data-style="glass">玻璃</button>
+                      </div>
+
+                      <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-label="点击选择一个公开头像"></div>
+
+                      <div class="avatar-toolbar">
+                        <span class="field-helper">由 DiceBear 公开服务生成，无需上传本地图片</span>
+                        <button type="button" class="btn btn-tonal btn-sm" id="shuffle-btn">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                          <span>换一批</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- GitHub Avatar -->
+                    <div id="box-github" class="avatar-panel is-hidden">
+                      <div class="gh-input-row">
+                        <span class="gh-prefix" aria-hidden="true">github.com/</span>
+                        <input
+                          id="f-gh"
+                          class="m-input gh-field"
+                          type="text"
+                          placeholder="例如 octocat"
+                          autocomplete="off"
+                          autocapitalize="none"
+                          spellcheck="false"
+                        />
+                        <button type="button" class="btn btn-tonal btn-sm" id="gh-check-btn">预览</button>
+                      </div>
+                      <div class="gh-status is-hidden" id="gh-status">
+                        <img id="gh-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="GitHub 头像预览" />
+                        <span id="gh-status-text"></span>
+                      </div>
+                      <p class="field-helper">直接引用 GitHub 公开头像（github.com/用户名.png），不会授权您的账号。</p>
+                    </div>
+
+                    <p class="field-error" data-err="avatar" aria-live="polite"></p>
                   </div>
                 </div>
-                <div id="box-preset">
-                  <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-label="选择头像"></div>
-                  <button type="button" class="link" id="shuffle-btn">换一批</button>
-                </div>
-                <div id="box-github" class="is-hidden">
-                  <div class="gh-row">
-                    <input id="f-gh" class="input" placeholder="GitHub 用户名" autocomplete="off" autocapitalize="none" spellcheck="false" />
+
+                <!-- STEP 2: PRIVATE VERIFICATION -->
+                <div class="step-panel is-hidden" data-panel="2">
+                  <div class="shield-banner">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
+                    <div>
+                      <strong>以下信息仅用于核验与去重，绝对不会公开</strong>
+                      <p>暂不发送验证邮件；当您需要主动注销会员时，需凭邮箱或车牌号核对本人身份。</p>
+                    </div>
                   </div>
-                  <p class="hint">仅引用 GitHub 公开头像，不支持上传图片。</p>
+
+                  <div class="field-group">
+                    <div class="field-head">
+                      <label for="f-email" class="field-label">电子邮箱</label>
+                      <span class="badge-chip badge-private">不公开</span>
+                    </div>
+                    <input
+                      id="f-email"
+                      class="m-input"
+                      type="email"
+                      autocomplete="email"
+                      inputmode="email"
+                      placeholder="name@example.com"
+                    />
+                    <div class="assist-chips is-hidden" id="email-assists" aria-label="快捷邮箱后缀">
+                      <button type="button" data-domain="@qq.com">@qq.com</button>
+                      <button type="button" data-domain="@163.com">@163.com</button>
+                      <button type="button" data-domain="@gmail.com">@gmail.com</button>
+                      <button type="button" data-domain="@outlook.com">@outlook.com</button>
+                    </div>
+                    <p class="field-error" data-err="email" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="field-head">
+                      <label for="f-plate" class="field-label">车牌号</label>
+                      <span class="badge-chip badge-private">不公开</span>
+                    </div>
+                    <input
+                      id="f-plate"
+                      class="m-input mono-soft"
+                      type="text"
+                      maxlength="12"
+                      autocomplete="off"
+                      autocapitalize="characters"
+                      placeholder="例如：京A88888 或 沪AD12345"
+                    />
+                    <div class="plate-helper-bar" id="plate-provinces" aria-label="快捷省份简称">
+                      <span class="plate-helper-title">快捷前缀：</span>
+                      <button type="button" data-prov="京">京</button>
+                      <button type="button" data-prov="沪">沪</button>
+                      <button type="button" data-prov="粤">粤</button>
+                      <button type="button" data-prov="苏">苏</button>
+                      <button type="button" data-prov="浙">浙</button>
+                      <button type="button" data-prov="川">川</button>
+                      <button type="button" data-prov="鲁">鲁</button>
+                      <button type="button" data-prov="鄂">鄂</button>
+                      <button type="button" data-prov="渝">渝</button>
+                      <button type="button" data-prov="津">津</button>
+                      <button type="button" data-prov="湘">湘</button>
+                      <button type="button" data-prov="豫">豫</button>
+                      <button type="button" data-prov="闽">闽</button>
+                      <button type="button" data-prov="皖">皖</button>
+                      <button type="button" data-prov="冀">冀</button>
+                      <button type="button" data-prov="陕">陕</button>
+                    </div>
+                    <p class="field-error" data-err="plate" aria-live="polite"></p>
+                  </div>
                 </div>
-                <p class="err" data-err="avatar"></p>
+
+                <!-- STEP 3: REVIEW & AGREEMENT -->
+                <div class="step-panel is-hidden" data-panel="3">
+                  <h3 class="panel-heading">核对您的信息</h3>
+                  <p class="panel-sub">确认无误后勾选协议即可生成 8 位专属会员编码。</p>
+
+                  <div class="review-box">
+                    <div class="review-row">
+                      <div class="review-meta">
+                        <span class="review-label">公开名片 <em class="badge-chip badge-public">公开</em></span>
+                        <div class="review-public-id">
+                          <img id="sm-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
+                          <strong id="sm-name">—</strong>
+                        </div>
+                      </div>
+                      <button type="button" class="text-btn" data-jump="1">修改</button>
+                    </div>
+
+                    <div class="review-row">
+                      <div class="review-meta">
+                        <span class="review-label">电子邮箱 <em class="badge-chip badge-private">不公开</em></span>
+                        <span class="review-value" id="sm-email">—</span>
+                      </div>
+                      <button type="button" class="text-btn" data-jump="2">修改</button>
+                    </div>
+
+                    <div class="review-row">
+                      <div class="review-meta">
+                        <span class="review-label">车牌号 <em class="badge-chip badge-private">不公开</em></span>
+                        <span class="review-value mono-soft" id="sm-plate">—</span>
+                      </div>
+                      <button type="button" class="text-btn" data-jump="2">修改</button>
+                    </div>
+                  </div>
+
+                  <!-- Expandable Agreement -->
+                  <details class="agreement-accordion">
+                    <summary>
+                      <span>阅读《移动电子眼联盟加入协议》（2026-v1）</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="agreement-content">
+                      <p><strong>1. 信息公开约定：</strong>您自愿加入移动电子眼联盟（Meea），并同意联盟通过 8 位会员编码向公众提供公开查询服务。</p>
+                      <p><strong>2. 当前公开范围：</strong>现阶段公开查询仅展示您的<strong>会员名、会员编码及所选公开头像</strong>。电子邮箱与车牌号仅用于内部注册去重与注销核验，不在公开入口展示。</p>
+                      <p><strong>3. 头像获取规范：</strong>会员头像仅支持引用系统认可的公开头像服务，不支持上传本地图片。</p>
+                      <p><strong>4. 后续扩展说明：</strong>随联盟功能演进，后期可能会在更新协议并公告的前提下公开更多合规信息。</p>
+                      <p><strong>5. 随时注销权：</strong>您可随时凭会员编码与注册邮箱或车牌号注销会员，注销后公开查询将立即失效。</p>
+                    </div>
+                  </details>
+
+                  <label class="agree-card" id="agree-card" for="f-agree">
+                    <input type="checkbox" id="f-agree" />
+                    <span>我已阅读并同意《移动电子眼联盟加入协议》，同意公开会员名、会员编码与公开头像，并知悉邮箱与车牌号仅用于核验。</span>
+                  </label>
+                  <p class="field-error" data-err="agree" aria-live="polite"></p>
+                </div>
+
+                <p class="form-banner-error is-hidden" id="join-msg" role="alert"></p>
+
+                <div class="step-actions">
+                  <button type="button" class="btn btn-tonal" id="join-back">上一步</button>
+                  <button type="submit" class="btn btn-filled" id="join-next">下一步</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Success Screen -->
+            <div id="join-done" class="is-hidden" aria-live="polite"></div>
+          </section>
+
+          <!-- ==================== VIEW 3: MANAGE / CANCEL ==================== -->
+          <section class="view is-hidden" id="view-manage" data-view="manage" aria-label="会员管理">
+            <div class="view-header-compact">
+              <h2 class="view-title">会员管理</h2>
+              <p class="view-subtitle">查看本机保存的会员卡，或核验身份后注销会员资格</p>
+            </div>
+
+            <!-- Local Saved Card -->
+            <div class="surface-card is-hidden" id="manage-my-card">
+              <div class="manage-card-head">
+                <span class="badge-chip badge-green">本机已保存的会员卡</span>
+                <button type="button" class="text-btn" id="forget-my-card">移除本机记录</button>
+              </div>
+              <div id="manage-card-slot"></div>
+            </div>
+
+            <div class="surface-card manage-empty-card" id="manage-empty-card">
+              <div class="manage-empty-row">
+                <div>
+                  <h3>本机暂未保存会员卡</h3>
+                  <p>在本设备完成注册后，您的会员卡将自动保存在此处方便随时查看。</p>
+                </div>
+                <button type="button" class="btn btn-tonal btn-sm" data-tab="join">去加入联盟</button>
+              </div>
+            </div>
+
+            <!-- Cancel Membership -->
+            <form id="cancel-form" class="surface-card" novalidate>
+              <h3 class="panel-heading">申请注销会员</h3>
+              <p class="panel-sub">为防止他人凭公开编码恶意操作，注销时需同时提供注册邮箱或车牌号。</p>
+
+              <div class="caution-banner">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+                <span>注销成功后，会员编码及档案将被永久删除，公开查询立即失效且不可恢复。</span>
               </div>
 
-              <!-- Step 2 -->
-              <div class="step-panel is-hidden" data-panel="2">
-                <h2 class="card-title">验证信息</h2>
-                <p class="card-sub">仅用于注销时核验本人，<b>不会公开</b>。</p>
-
-                <label class="label" for="f-email">电子邮箱 <em class="tag tag-private">不公开</em></label>
-                <input id="f-email" type="email" class="input" autocomplete="email" inputmode="email" placeholder="name@example.com" />
-                <p class="err" data-err="email"></p>
-
-                <label class="label" for="f-plate">车牌号 <em class="tag tag-private">不公开</em></label>
-                <input id="f-plate" class="input" maxlength="12" autocomplete="off" placeholder="例如：京A88888" />
-                <p class="err" data-err="plate"></p>
+              <div class="field-group">
+                <label for="c-code" class="field-label">8 位会员编码</label>
+                <div class="input-wrap">
+                  <input
+                    id="c-code"
+                    class="m-input mono"
+                    type="text"
+                    maxlength="8"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    placeholder="例如：3M4J3XMA"
+                  />
+                </div>
               </div>
 
-              <!-- Step 3 -->
-              <div class="step-panel is-hidden" data-panel="3">
-                <h2 class="card-title">确认并加入</h2>
-                <p class="card-sub">请核对信息。</p>
-                <dl class="summary">
-                  <div><dt>公开</dt><dd><img id="sm-avatar" alt="" /><span id="sm-name"></span></dd></div>
-                  <div><dt>邮箱</dt><dd id="sm-email"></dd></div>
-                  <div><dt>车牌</dt><dd id="sm-plate"></dd></div>
-                </dl>
-                <label class="check">
-                  <input type="checkbox" id="f-agree" />
-                  <span>我已阅读并同意《移动电子眼联盟加入协议》，同意公开会员名、会员编码与公开头像。</span>
-                </label>
-                <p class="err" data-err="agree"></p>
+              <div class="field-group">
+                <label for="c-cred" class="field-label">身份核验（注册邮箱 或 车牌号）</label>
+                <input
+                  id="c-cred"
+                  class="m-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="输入注册时填写的电子邮箱或车牌号"
+                />
               </div>
 
-              <p class="err err-form" id="join-msg" role="alert"></p>
+              <p class="form-banner-error is-hidden" id="cancel-msg" role="alert"></p>
+              <p class="form-banner-success is-hidden" id="cancel-ok" role="status"></p>
 
-              <div class="actions">
-                <button type="button" class="btn btn-ghost" id="join-back">上一步</button>
-                <button type="submit" class="btn btn-primary" id="join-next">下一步</button>
+              <div class="form-submit-row">
+                <button type="submit" class="btn btn-danger-tonal btn-block" id="cancel-submit-btn">核验并申请注销</button>
               </div>
             </form>
-          </div>
+          </section>
 
-          <div id="join-done" class="is-hidden"></div>
-        </section>
-
-        <!-- ========== MANAGE ========== -->
-        <section class="view is-hidden" id="view-manage" data-view="manage">
-          <div class="hero">
-            <p class="eyebrow">MEMBER CENTER</p>
-            <h2>会员管理</h2>
-            <p>核验身份后可注销会员，注销后公开查询立即失效。</p>
-          </div>
-          <form id="cancel-form" class="card" novalidate>
-            <label class="label" for="c-code">会员编码</label>
-            <input id="c-code" class="input mono" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="3M4J3XMA" />
-            <label class="label" for="c-cred">注册邮箱或车牌号</label>
-            <input id="c-cred" class="input" autocomplete="off" placeholder="用于核验本人" />
-            <p class="err err-form" id="cancel-msg" role="status"></p>
-            <button type="submit" class="btn btn-danger btn-block">申请注销</button>
-          </form>
-        </section>
+        </div>
       </main>
     </div>
 
-    <!-- Mobile bottom tab bar -->
-    <nav class="tabbar" id="tabbar" aria-label="主导航">
-      <button class="tab is-active" data-tab="lookup"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>查询</span></button>
-      <button class="tab" data-tab="join"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>加入</span></button>
-      <button class="tab" data-tab="manage"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>我的</span></button>
+    <!-- Mobile Material 3 Bottom Navigation Bar -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="底部主导航">
+      <button type="button" class="bottom-nav-item is-active" data-tab="lookup">
+        <span class="nav-pill" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <span class="nav-label">公开查询</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-tab="join">
+        <span class="nav-pill" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        </span>
+        <span class="nav-label">加入联盟</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-tab="manage">
+        <span class="nav-pill" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </span>
+        <span class="nav-label">会员管理</span>
+      </button>
     </nav>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog id="confirm-dlg" class="sheet">
-    <form method="dialog">
-      <h3>确认永久注销？</h3>
-      <p>注销后公开查询立即失效，且不可恢复。</p>
-      <div class="actions">
-        <button value="cancel" class="btn btn-ghost">取消</button>
+  <!-- Toast Snackbar -->
+  <div class="snackbar" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Cancel Confirmation Sheet / Dialog -->
+  <dialog id="confirm-dlg" class="md-dialog" aria-labelledby="dlg-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-icon danger-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </div>
+      <h3 id="dlg-title">确认永久注销会员？</h3>
+      <p id="dlg-desc">编码 <strong class="mono" id="dlg-code">--------</strong> 的会员档案将被删除，公开查询立即失效且无法撤销。</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-tonal">再想想</button>
         <button value="ok" class="btn btn-danger">确认注销</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Privacy Info Sheet / Dialog -->
+  <dialog id="privacy-dlg" class="md-dialog" aria-labelledby="priv-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-icon info-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
+      </div>
+      <h3 id="priv-title">Meea 隐私与公开边界</h3>
+      <div class="privacy-dialog-list">
+        <div>
+          <strong>公开查询仅返回 3 项</strong>
+          <p>会员名、8 位会员编码、公开头像（仅限 DiceBear 或 GitHub 公开头像）。</p>
+        </div>
+        <div>
+          <strong>严格保密不公开</strong>
+          <p>电子邮箱与车牌号仅在注册去重及本人注销核验时使用，公开接口绝不返回。</p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button value="ok" class="btn btn-filled btn-block">我知道了</button>
       </div>
     </form>
   </dialog>
