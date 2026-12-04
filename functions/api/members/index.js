@@ -5,22 +5,19 @@ import {
   jsonResponse,
   errorResponse,
 } from "../../_lib/pigeon.js";
-import { generateMemberCode, isValidMemberCode } from "../../_lib/memberCode.js";
+import { generateMemberCode } from "../../_lib/memberCode.js";
+import {
+  AGREEMENT_VERSION,
+  EMAIL_REGEX,
+  PLATE_REGEX,
+  normalizeEmail,
+  normalizePlate,
+  normalizeDisplayName,
+  validatePublicAvatarUrl,
+  toPublicProfile,
+} from "../../_lib/memberSchema.js";
 
 const MEMBERS_PREFIX = "members/";
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PLATE_REGEX = /^[\u4e00-\u9fa5A-Z0-9·-]{5,12}$/;
-
-function normalizeEmail(raw) {
-  return String(raw || "").trim().toLowerCase();
-}
-
-function normalizePlate(raw) {
-  return String(raw || "")
-    .trim()
-    .replace(/\s+/g, "")
-    .toUpperCase();
-}
 
 async function listAllMembers(env) {
   const objects = await pigeonList(env, MEMBERS_PREFIX, 100);
@@ -37,59 +34,6 @@ async function listAllMembers(env) {
   return items.filter(Boolean);
 }
 
-export async function onRequestGet({ request, env }) {
-  try {
-    const url = new URL(request.url);
-    const codeParam = String(url.searchParams.get("code") || "").trim().toUpperCase();
-    const q = String(url.searchParams.get("q") || "").trim();
-
-    if (codeParam) {
-      if (!isValidMemberCode(codeParam)) {
-        return errorResponse("会员码格式不正确（需为 8 位大写字母与数字）", 400, "INVALID_CODE");
-      }
-      const member = await pigeonGetJson(env, `${MEMBERS_PREFIX}${codeParam}.json`);
-      if (!member) {
-        return errorResponse("未找到该会员码对应的会员记录", 404, "NOT_FOUND");
-      }
-      return jsonResponse({ member });
-    }
-
-    if (q) {
-      const qUpper = q.replace(/\s+/g, "").toUpperCase();
-      const qLower = q.toLowerCase();
-
-      if (isValidMemberCode(qUpper)) {
-        const exact = await pigeonGetJson(env, `${MEMBERS_PREFIX}${qUpper}.json`);
-        if (exact) {
-          return jsonResponse({ member: exact });
-        }
-      }
-
-      const members = await listAllMembers(env);
-      const matched = members.find(
-        (m) =>
-          (m.memberCode || "").toUpperCase() === qUpper ||
-          (m.email || "").toLowerCase() === qLower ||
-          (m.plateNumber || "").toUpperCase() === qUpper
-      );
-
-      if (!matched) {
-        return errorResponse("未找到匹配的会员信息", 404, "NOT_FOUND");
-      }
-
-      return jsonResponse({ member: matched });
-    }
-
-    return errorResponse("请提供会员码、邮箱或车牌号进行查询", 400, "MISSING_QUERY");
-  } catch (err) {
-    return errorResponse(
-      err instanceof Error ? err.message : "查询会员失败",
-      500,
-      "MEMBERS_QUERY_ERROR"
-    );
-  }
-}
-
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json().catch(() => null);
@@ -97,8 +41,17 @@ export async function onRequestPost({ request, env }) {
       return errorResponse("请求格式错误", 400, "INVALID_JSON");
     }
 
+    if (body.agreementAccepted !== true) {
+      return errorResponse("请先阅读并同意《移动电子眼联盟加入协议》", 400, "AGREEMENT_REQUIRED");
+    }
+
+    const displayName = normalizeDisplayName(body.displayName);
     const email = normalizeEmail(body.email);
     const plateNumber = normalizePlate(body.plateNumber);
+
+    if (!displayName || displayName.length > 32) {
+      return errorResponse("请输入 1–32 个字符的会员名", 400, "INVALID_DISPLAY_NAME");
+    }
 
     if (!EMAIL_REGEX.test(email)) {
       return errorResponse("请输入有效的电子邮箱地址", 400, "INVALID_EMAIL");
@@ -108,17 +61,22 @@ export async function onRequestPost({ request, env }) {
       return errorResponse("请输入有效的车牌号（例如 京A88888 或 沪AD12345）", 400, "INVALID_PLATE");
     }
 
+    const avatarCheck = validatePublicAvatarUrl(body.avatarUrl);
+    if (!avatarCheck.valid) {
+      return errorResponse(avatarCheck.message, 400, "INVALID_AVATAR");
+    }
+
     const existingMembers = await listAllMembers(env);
     const dupEmail = existingMembers.find((m) => (m.email || "").toLowerCase() === email);
     if (dupEmail) {
-      return errorResponse("该邮箱已注册会员，请直接查询或先注销原会员", 409, "DUPLICATE_EMAIL");
+      return errorResponse("该邮箱已注册会员，如需重新注册请先注销原会员", 409, "DUPLICATE_EMAIL");
     }
 
     const dupPlate = existingMembers.find(
       (m) => (m.plateNumber || "").toUpperCase() === plateNumber
     );
     if (dupPlate) {
-      return errorResponse("该车牌号已注册会员，请直接查询或先注销原会员", 409, "DUPLICATE_PLATE");
+      return errorResponse("该车牌号已注册会员，如需重新注册请先注销原会员", 409, "DUPLICATE_PLATE");
     }
 
     let memberCode = "";
@@ -132,18 +90,35 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (!memberCode) {
-      return errorResponse("会员码生成冲突，请稍后重试", 503, "CODE_COLLISION");
+      return errorResponse("会员编码生成冲突，请稍后重试", 503, "CODE_COLLISION");
     }
 
+    const now = new Date().toISOString();
     const member = {
       memberCode,
+      displayName,
+      avatarUrl: avatarCheck.url,
+      avatarSource: avatarCheck.source,
       email,
       plateNumber,
-      createdAt: new Date().toISOString(),
+      agreementAccepted: true,
+      agreementVersion: AGREEMENT_VERSION,
+      createdAt: now,
     };
 
     await pigeonPutJson(env, `${MEMBERS_PREFIX}${memberCode}.json`, member);
-    return jsonResponse({ member }, 201);
+
+    return jsonResponse(
+      {
+        member: {
+          ...toPublicProfile(member),
+          email: member.email,
+          plateNumber: member.plateNumber,
+          createdAt: member.createdAt,
+        },
+      },
+      201
+    );
   } catch (err) {
     return errorResponse(
       err instanceof Error ? err.message : "会员注册失败",
