@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meea — 简洁、克制且富有生命力的数字空间</title>
+  <meta name="description" content="Meea（meea.top）是一个以清晰、专注与长久价值为核心的数字空间与产品实验室。" />
+  <meta property="og:title" content="Meea — Digital Space &amp; Studio" />
+  <meta property="og:description" content="简洁、克制且富有生命力的数字空间。现已部署于 meea.top。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://meea.top" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brand-link" aria-label="Meea Home">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-name">meea</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary Navigation">
+        <a href="#philosophy" class="nav-link" id="nav-philosophy" data-i18n="nav.philosophy">理念</a>
+        <a href="#focus" class="nav-link" id="nav-focus" data-i18n="nav.focus">方向</a>
+        <a href="#contact" class="nav-link" id="nav-contact" data-i18n="nav.contact">联系</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">
+          EN
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal" data-i18n="hero.eyebrow">MEEA.TOP · 2026</p>
+          <h1 class="hero-title reveal" data-i18n="hero.title">
+            为长久而造，<br />让复杂回归清晰。
+          </h1>
+          <p class="hero-subtitle reveal" data-i18n="hero.subtitle">
+            Meea 是一个独立运转的数字空间。我们专注打磨轻盈、可靠、经得起时间检验的网页体验与软件工具。
+          </p>
+          <div class="hero-actions reveal">
+            <a href="#focus" class="btn btn-primary" id="hero-cta-explore" data-i18n="hero.ctaPrimary">
+              探索方向
+            </a>
+            <a href="#contact" class="btn btn-ghost" id="hero-cta-contact" data-i18n="hero.ctaSecondary">
+              保持联系
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-specimen reveal" aria-label="Meea Site Index">
+          <div class="specimen-card">
+            <div class="specimen-head">
+              <span class="specimen-label" data-i18n="specimen.label">站点档案</span>
+              <span class="specimen-domain">meea.top</span>
+            </div>
+            <dl class="specimen-list">
+              <div class="specimen-row">
+                <dt data-i18n="specimen.statusKey">运行状态</dt>
+                <dd data-i18n="specimen.statusVal">在线运行中</dd>
+              </div>
+              <div class="specimen-row">
+                <dt data-i18n="specimen.edgeKey">分发网络</dt>
+                <dd>Cloudflare Edge</dd>
+              </div>
+              <div class="specimen-row">
+                <dt data-i18n="specimen.deployKey">持续部署</dt>
+                <dd>GitHub → Pages</dd>
+              </div>
+              <div class="specimen-row">
+                <dt data-i18n="specimen.editionKey">当前版本</dt>
+                <dd>Edition 01</dd>
+              </div>
+            </dl>
+            <p class="specimen-note" data-i18n="specimen.note">
+              每一次提交自动构建并发布至全球边缘节点，确保低延迟与稳定访问。
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="philosophy">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-index">01</span>
+          <h2 class="section-title" data-i18n="philosophy.title">设计原则</h2>
+        </div>
+
+        <div class="philosophy-layout">
+          <p class="philosophy-lead reveal" data-i18n="philosophy.lead">
+            少即是多并非删减功能，而是把注意力留给真正重要的问题。我们相信克制的排版、即时的响应与透明的结构。
+          </p>
+
+          <div class="principles-list">
+            <article class="principle-item reveal">
+              <h3 class="principle-title" data-i18n="philosophy.p1Title">轻盈即尊重</h3>
+              <p class="principle-desc" data-i18n="philosophy.p1Desc">
+                拒绝臃肿的依赖与多余的装饰。页面在毫秒间呈现，把时间归还给访问者。
+              </p>
+            </article>
+            <article class="principle-item reveal">
+              <h3 class="principle-title" data-i18n="philosophy.p2Title">边界清晰</h3>
+              <p class="principle-desc" data-i18n="philosophy.p2Desc">
+                每一个交互都有明确意图，信息层级自然流畅，无论桌面还是移动端皆可舒适阅读。
+              </p>
+            </article>
+            <article class="principle-item reveal">
+              <h3 class="principle-title" data-i18n="philosophy.p3Title">持续演进</h3>
+              <p class="principle-desc" data-i18n="philosophy.p3Desc">
+                从这第一页出发，随想法成熟逐步生长，依托自动化流程保持优雅迭代。
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tinted" id="focus">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-index">02</span>
+          <h2 class="section-title" data-i18n="focus.title">正在构建</h2>
+        </div>
+
+        <div class="focus-grid">
+          <article class="focus-card reveal">
+            <span class="focus-tag">01 / WEB</span>
+            <h3 class="focus-card-title" data-i18n="focus.c1Title">极简网页体验</h3>
+            <p class="focus-card-desc" data-i18n="focus.c1Desc">
+              基于现代标准与全球边缘分发，打造加载迅速、细节考究的在线界面。
+            </p>
+          </article>
+
+          <article class="focus-card reveal">
+            <span class="focus-tag">02 / TOOLS</span>
+            <h3 class="focus-card-title" data-i18n="focus.c2Title">实用效率工具</h3>
+            <p class="focus-card-desc" data-i18n="focus.c2Desc">
+              围绕日常工作流中的真实痛点，设计即开即用、无冗余干扰的小型工具。
+            </p>
+          </article>
+
+          <article class="focus-card reveal">
+            <span class="focus-tag">03 / NOTES</span>
+            <h3 class="focus-card-title" data-i18n="focus.c3Title">想法与记录</h3>
+            <p class="focus-card-desc" data-i18n="focus.c3Desc">
+              沉淀产品思考、技术实践与设计笔记，让每一次探索都留下清晰轨迹。
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="container contact-grid">
+        <div class="contact-info reveal">
+          <span class="section-index">03</span>
+          <h2 class="section-title" data-i18n="contact.title">保持联系</h2>
+          <p class="contact-desc" data-i18n="contact.desc">
+            如果你对 Meea 正在做的事情感兴趣，或者希望交流合作想法，欢迎留下邮箱，我们会在新内容上线时通知你。
+          </p>
+        </div>
+
+        <form class="contact-form reveal" id="notify-form" novalidate>
+          <label for="email-input" class="form-label" data-i18n="contact.emailLabel">电子邮箱</label>
+          <div class="form-row">
+            <input
+              type="email"
+              id="email-input"
+              name="email"
+              class="form-input"
+              placeholder="name@example.com"
+              autocomplete="email"
+              required
+            />
+            <button type="submit" class="btn btn-primary" id="notify-submit" data-i18n="contact.submit">
+              订阅更新
+            </button>
+          </div>
+          <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">
+        © <span id="current-year">2026</span> Meea · meea.top
+      </p>
+      <p class="footer-meta" data-i18n="footer.meta">
+        Crafted with clarity · Powered by Cloudflare
+      </p>
+    </div>
+  </footer>
+
+  <script src="/script.js" defer></script>
+</body>
+</html>
