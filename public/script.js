@@ -2,6 +2,15 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const DICEBEAR_STYLES = ["shapes", "identicon", "bottts-neutral", "thumbs", "rings", "glass"];
+const PROVINCES = [
+  "京", "津", "沪", "渝", "冀", "晋",
+  "蒙", "辽", "吉", "黑", "苏", "浙",
+  "皖", "闽", "赣", "鲁", "豫", "鄂",
+  "湘", "粤", "桂", "琼", "川", "贵",
+  "云", "藏", "陕", "甘", "青", "宁",
+  "新", "港", "澳",
+];
+
 const CODE_RE = /^[0-9A-Z]{8}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PLATE_RE = /^[\u4e00-\u9fa5A-Z0-9·-]{5,12}$/;
@@ -10,7 +19,13 @@ const GH_USER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 const VIEW_TITLES = {
   lookup: "公开查询",
   join: "加入联盟",
-  manage: "会员管理",
+  profile: "个人",
+};
+
+const JOIN_META = {
+  1: { kicker: "第 1 步，共 3 步 · 公开档案", heading: "打造你的联盟名片", next: "继续" },
+  2: { kicker: "第 2 步，共 3 步 · 核验信息", heading: "设置安全核验凭证", next: "下一步" },
+  3: { kicker: "第 3 步，共 3 步 · 协议确认", heading: "确认并加入联盟", next: "同意协议并加入" },
 };
 
 const FALLBACK_AVATAR =
@@ -51,7 +66,7 @@ const storage = {
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   },
   remove(key) {
@@ -130,12 +145,21 @@ function attachAvatarFallback(root) {
   });
 }
 
+/* Backdrop tap to close dialogs smoothly */
+$$("dialog.md-dialog").forEach((dlg) => {
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) dlg.close("cancel");
+  });
+});
+
 /* ==================== NAVIGATION ==================== */
-let activeTab = "lookup";
+function resolveTab(raw) {
+  if (raw === "manage" || raw === "cancel") return "profile";
+  return raw in VIEW_TITLES ? raw : "lookup";
+}
 
 function switchView(tab, pushHistory = true) {
-  const next = tab in VIEW_TITLES ? tab : "lookup";
-  activeTab = next;
+  const next = resolveTab(tab);
 
   $$(".view").forEach((v) => v.classList.toggle("is-hidden", v.dataset.view !== next));
   $$(".drawer-item, .bottom-nav-item").forEach((btn) => {
@@ -153,16 +177,15 @@ function switchView(tab, pushHistory = true) {
     }
   }
 
-  if (next === "manage") {
-    renderManageSavedCard();
+  if (next === "profile") {
+    renderProfileView();
   }
 
   window.scrollTo({ top: 0 });
 }
 
 window.addEventListener("popstate", () => {
-  const hashTab = window.location.hash.slice(1);
-  switchView(hashTab in VIEW_TITLES ? hashTab : "lookup", false);
+  switchView(window.location.hash.slice(1), false);
 });
 
 $$("[data-tab]").forEach((btn) => {
@@ -194,7 +217,11 @@ function renderMemberPassHtml(profile, badgeLabel = "联盟认证成员") {
       </div>
       <div class="pass-body">
         <div class="pass-identity">
-          <img class="pass-avatar" src="${esc(profile.avatarUrl || FALLBACK_AVATAR)}" alt="${esc(profile.displayName)} 的公开头像" />
+          <div class="g1-ring g1-ring-lg">
+            <div class="g1-ring-inner">
+              <img src="${esc(profile.avatarUrl || FALLBACK_AVATAR)}" alt="${esc(profile.displayName)} 的公开头像" />
+            </div>
+          </div>
           <div class="pass-name-wrap">
             <span class="pass-label">会员名</span>
             <h3 class="pass-name">${esc(profile.displayName)}</h3>
@@ -246,7 +273,7 @@ function bindMemberPassActions(container, profile) {
   });
 }
 
-/* ==================== LOCAL SAVED CARD & RECENT HISTORY ==================== */
+/* ==================== LOCAL CARD & RECENT HISTORY ==================== */
 function getMyCard() {
   return storage.get("meea_my_card", null);
 }
@@ -257,8 +284,10 @@ function setMyCard(profile) {
     memberCode: profile.memberCode,
     displayName: profile.displayName || "联盟成员",
     avatarUrl: profile.avatarUrl || "",
+    avatarSource: profile.avatarSource || "dicebear",
   });
   renderMyCardBanner();
+  renderProfileView();
 }
 
 function clearMyCardIfMatch(code) {
@@ -267,7 +296,7 @@ function clearMyCardIfMatch(code) {
     storage.remove("meea_my_card");
   }
   renderMyCardBanner();
-  renderManageSavedCard();
+  renderProfileView();
 }
 
 function renderMyCardBanner() {
@@ -509,7 +538,7 @@ async function performLookup(rawCode) {
   }
 }
 
-/* ==================== VIEW 2: REGISTRATION WIZARD ==================== */
+/* ==================== VIEW 2: JOIN ALLIANCE ==================== */
 const joinState = {
   step: 1,
   mode: "preset", // "preset" | "github"
@@ -670,7 +699,6 @@ $("#f-gh")?.addEventListener("input", () => {
 
 $("#gh-check-btn")?.addEventListener("click", () => syncGithubAvatar(true));
 
-/* Name counter & step 1 live sync */
 $("#f-name")?.addEventListener("input", () => {
   const val = $("#f-name").value;
   $("#name-counter").textContent = `${val.length}/32`;
@@ -678,7 +706,7 @@ $("#f-name")?.addEventListener("input", () => {
   syncLivePreview();
 });
 
-/* Step 2: Email assists & License Plate prefix bar */
+/* Step 2: Email Assists & Province Picker Sheet */
 const fEmail = $("#f-email");
 const emailAssists = $("#email-assists");
 
@@ -703,38 +731,68 @@ emailAssists?.addEventListener("click", (e) => {
 });
 
 const fPlate = $("#f-plate");
+const plateTrigger = $("#plate-prov-trigger");
+const plateLabel = $("#plate-prov-label");
+const plateCombo = fPlate?.closest(".plate-combo");
 
-function syncPlateProvinceHighlight() {
-  const firstChar = fPlate.value.trim().slice(0, 1);
-  $$("#plate-provinces button").forEach((b) => {
-    b.classList.toggle("is-picked", b.dataset.prov === firstChar);
+function syncPlateProvinceBadge() {
+  const firstChar = normalizePlate(fPlate.value).slice(0, 1);
+  const hasHan = /^[\u4e00-\u9fa5]$/.test(firstChar);
+  plateLabel.textContent = hasHan ? firstChar : "省份";
+  plateTrigger?.classList.toggle("is-picked", hasHan);
+  $$("#province-grid .province-cell").forEach((b) => {
+    b.classList.toggle("is-picked", hasHan && b.dataset.prov === firstChar);
   });
+}
+
+function renderProvinceGrid() {
+  const grid = $("#province-grid");
+  if (!grid) return;
+  grid.innerHTML = PROVINCES.map(
+    (p) => `<button type="button" class="province-cell" data-prov="${esc(p)}">${esc(p)}</button>`
+  ).join("");
 }
 
 fPlate?.addEventListener("input", () => {
   const cleaned = normalizePlate(fPlate.value);
   fPlate.value = cleaned;
-  syncPlateProvinceHighlight();
+  syncPlateProvinceBadge();
   if (PLATE_RE.test(cleaned)) {
-    setFieldError("plate", "", fPlate);
+    setFieldError("plate", "", plateCombo);
   }
 });
 
-$("#plate-provinces")?.addEventListener("click", (e) => {
+plateTrigger?.addEventListener("click", () => {
+  syncPlateProvinceBadge();
+  $("#province-dlg")?.showModal();
+});
+
+$("#prov-close-btn")?.addEventListener("click", () => $("#province-dlg")?.close());
+
+$("#province-grid")?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-prov]");
   if (!btn) return;
   const prov = btn.dataset.prov;
   const cur = normalizePlate(fPlate.value);
   const rest = /^[\u4e00-\u9fa5]/.test(cur) ? cur.slice(1) : cur;
   fPlate.value = `${prov}${rest}`.slice(0, 12);
-  syncPlateProvinceHighlight();
-  setFieldError("plate", "", fPlate);
+  syncPlateProvinceBadge();
+  setFieldError("plate", "", plateCombo);
+  $("#province-dlg")?.close();
   fPlate.focus();
   const len = fPlate.value.length;
   fPlate.setSelectionRange(len, len);
 });
 
-/* Step 3: Agreement checkbox style */
+/* Step 3: Agreement Modal & Consent Toggle */
+$("#open-agreement-btn")?.addEventListener("click", () => {
+  $("#agreement-dlg")?.showModal();
+});
+
+$("#agr-close-btn")?.addEventListener("click", () => {
+  $("#agreement-dlg")?.close();
+});
+
 $("#f-agree")?.addEventListener("change", () => {
   const checked = $("#f-agree").checked;
   $("#agree-card")?.classList.toggle("is-checked", checked);
@@ -779,7 +837,7 @@ function validateJoinStep(step) {
     const plateOk = setFieldError(
       "plate",
       PLATE_RE.test(plate) ? "" : "请输入有效的车牌号（5–12 位，如 京A88888）",
-      fPlate
+      plateCombo
     );
     return emailOk && plateOk;
   }
@@ -791,20 +849,19 @@ function showJoinStep(step) {
   joinState.step = step;
   $$(".step-panel").forEach((p) => p.classList.toggle("is-hidden", Number(p.dataset.panel) !== step));
 
-  $$(".stepper .step").forEach((el) => {
-    const num = Number(el.dataset.step);
-    el.classList.toggle("is-active", num === step);
-    el.classList.toggle("is-done", num < step);
-    $(".step-dot", el).textContent = num < step ? "✓" : String(num);
+  const meta = JOIN_META[step];
+  $("#join-step-kicker").textContent = meta.kicker;
+  $("#join-step-heading").textContent = meta.heading;
+  $("#join-top-back").classList.toggle("is-hidden", step === 1);
+
+  $$(".g1-progress-segments span").forEach((seg) => {
+    const num = Number(seg.dataset.seg);
+    seg.classList.toggle("is-active", num === step);
+    seg.classList.toggle("is-done", num < step);
   });
 
-  $("#step-track-1")?.classList.toggle("is-done", step > 1);
-  $("#step-track-2")?.classList.toggle("is-done", step > 2);
-
-  const backBtn = $("#join-back");
-  const nextBtn = $("#join-next");
-  backBtn.classList.toggle("is-hidden", step === 1);
-  nextBtn.textContent = step === 3 ? "同意协议并加入联盟" : "下一步";
+  $("#join-back").classList.toggle("is-hidden", step === 1);
+  $("#join-next").textContent = meta.next;
 
   const banner = $("#join-msg");
   banner.textContent = "";
@@ -815,13 +872,17 @@ function showJoinStep(step) {
     $("#sm-name").textContent = normalizeName($("#f-name").value);
     $("#sm-email").textContent = fEmail.value.trim().toLowerCase();
     $("#sm-plate").textContent = normalizePlate(fPlate.value);
-    attachAvatarFallback($(".review-box"));
+    attachAvatarFallback($(".g1-confirm-hero"));
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 $("#join-back")?.addEventListener("click", () => {
+  if (joinState.step > 1) showJoinStep(joinState.step - 1);
+});
+
+$("#join-top-back")?.addEventListener("click", () => {
   if (joinState.step > 1) showJoinStep(joinState.step - 1);
 });
 
@@ -867,7 +928,7 @@ $("#join-form")?.addEventListener("submit", async (e) => {
     banner.textContent = err.message;
     banner.classList.remove("is-hidden");
     nextBtn.disabled = false;
-    nextBtn.textContent = "同意协议并加入联盟";
+    nextBtn.textContent = JOIN_META[3].next;
   }
 });
 
@@ -881,20 +942,19 @@ function renderJoinSuccess(profile) {
         <svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>
       </div>
       <h3>欢迎加入移动电子眼联盟</h3>
-      <p>您的公开身份卡已生成并保存在本机，请妥善保存 8 位会员编码</p>
+      <p>您的公开身份卡已生成并保存至「个人」主页</p>
     </div>
     ${renderMemberPassHtml(profile, "新加入成员")}
     <div class="done-extra-actions">
-      <button type="button" class="btn btn-tonal" id="done-open-lookup">前往公开查询核验</button>
+      <button type="button" class="btn btn-tonal" id="done-open-profile">进入个人主页</button>
       <button type="button" class="btn btn-tonal" id="done-register-another">再注册一位</button>
     </div>
   `;
 
   bindMemberPassActions(done, profile);
 
-  $("#done-open-lookup")?.addEventListener("click", () => {
-    switchView("lookup");
-    performLookup(profile.memberCode);
+  $("#done-open-profile")?.addEventListener("click", () => {
+    switchView("profile");
   });
 
   $("#done-register-another")?.addEventListener("click", () => {
@@ -910,13 +970,14 @@ function resetJoinFlow() {
   fEmail.value = "";
   emailAssists.classList.add("is-hidden");
   fPlate.value = "";
-  syncPlateProvinceHighlight();
+  syncPlateProvinceBadge();
   $("#f-gh").value = "";
   $("#gh-status").classList.add("is-hidden");
   $("#f-agree").checked = false;
   $("#agree-card")?.classList.remove("is-checked");
   $$(".field-error").forEach((el) => (el.textContent = ""));
   $$(".m-input").forEach((el) => el.classList.remove("is-bad"));
+  plateCombo?.classList.remove("is-bad");
   $("#join-next").disabled = false;
 
   joinState.mode = "preset";
@@ -931,69 +992,167 @@ function resetJoinFlow() {
   showJoinStep(1);
 }
 
-/* ==================== VIEW 3: MANAGE / CANCEL ==================== */
-function renderManageSavedCard() {
-  const wrap = $("#manage-my-card");
-  const emptyWrap = $("#manage-empty-card");
-  const slot = $("#manage-card-slot");
+/* ==================== VIEW 3: PERSONAL PAGE (GOOGLE ONE iOS) ==================== */
+function renderProfileView() {
   const card = getMyCard();
-  if (!wrap || !slot) return;
+  const hasWrap = $("#profile-has-card");
+  const noWrap = $("#profile-no-card");
+  const rowPublic = $("#row-view-public");
+  const rowForget = $("#row-forget-card");
+  const bindTitle = $("#row-bind-title");
+  const bindDesc = $("#row-bind-desc");
 
-  if (!card) {
-    wrap.classList.add("is-hidden");
-    emptyWrap?.classList.remove("is-hidden");
-    slot.innerHTML = "";
+  if (!hasWrap || !noWrap) return;
+
+  if (card) {
+    noWrap.classList.add("is-hidden");
+    hasWrap.classList.remove("is-hidden");
+    rowPublic?.classList.remove("is-hidden");
+    rowForget?.classList.remove("is-hidden");
+    if (bindTitle) bindTitle.textContent = "切换本机保存的编码";
+    if (bindDesc) bindDesc.textContent = `当前已绑定 ${card.memberCode}，可随时更换`;
+
+    $("#prof-avatar").src = card.avatarUrl || FALLBACK_AVATAR;
+    $("#prof-name").textContent = card.displayName;
+    $("#prof-code").textContent = card.memberCode;
+    attachAvatarFallback(hasWrap);
+  } else {
+    hasWrap.classList.add("is-hidden");
+    noWrap.classList.remove("is-hidden");
+    rowPublic?.classList.add("is-hidden");
+    rowForget?.classList.add("is-hidden");
+    if (bindTitle) bindTitle.textContent = "导入已有会员编码";
+    if (bindDesc) bindDesc.textContent = "将您已注册的 8 位编码保存至本机";
+  }
+}
+
+$("#prof-copy-code-pill")?.addEventListener("click", () => {
+  const card = getMyCard();
+  if (card) copyText(card.memberCode, "会员编码已复制");
+});
+
+$("#prof-act-public")?.addEventListener("click", () => {
+  const card = getMyCard();
+  if (card) {
+    switchView("lookup");
+    performLookup(card.memberCode);
+  }
+});
+
+$("#prof-act-link")?.addEventListener("click", () => {
+  const card = getMyCard();
+  if (card) {
+    copyText(`${window.location.origin}/?code=${encodeURIComponent(card.memberCode)}`, "查询直达链接已复制");
+  }
+});
+
+$("#prof-act-share")?.addEventListener("click", () => {
+  const card = getMyCard();
+  if (card) shareProfile(card);
+});
+
+$("#row-view-public")?.addEventListener("click", () => {
+  const card = getMyCard();
+  if (card) {
+    switchView("lookup");
+    performLookup(card.memberCode);
+  }
+});
+
+$("#row-privacy")?.addEventListener("click", () => $("#privacy-dlg")?.showModal());
+$("#row-agreement")?.addEventListener("click", () => $("#agreement-dlg")?.showModal());
+
+$("#row-forget-card")?.addEventListener("click", () => {
+  storage.remove("meea_my_card");
+  renderMyCardBanner();
+  renderProfileView();
+  showToast("已移除本机名片（不影响云端档案）");
+});
+
+/* Bind / Import Existing Code Sheet */
+function openBindSheet() {
+  const dlg = $("#bind-dlg");
+  $("#bind-code-input").value = "";
+  $("#bind-err").textContent = "";
+  $("#bind-code-input").classList.remove("is-bad");
+  dlg?.showModal();
+  $("#bind-code-input")?.focus();
+}
+
+$("#open-bind-btn")?.addEventListener("click", openBindSheet);
+$("#row-bind-code")?.addEventListener("click", openBindSheet);
+$("#bind-close-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
+$("#bind-cancel-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
+
+$("#bind-code-input")?.addEventListener("input", () => {
+  $("#bind-code-input").value = cleanCode($("#bind-code-input").value);
+  $("#bind-err").textContent = "";
+  $("#bind-code-input").classList.remove("is-bad");
+});
+
+$("#bind-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#bind-code-input");
+  const errEl = $("#bind-err");
+  const submitBtn = $("#bind-submit-btn");
+  const code = cleanCode(input.value);
+  input.value = code;
+
+  if (!CODE_RE.test(code)) {
+    errEl.textContent = "请输入正确的 8 位大写字母与数字会员编码";
+    input.classList.add("is-bad");
     return;
   }
 
-  emptyWrap?.classList.add("is-hidden");
-  wrap.classList.remove("is-hidden");
-  slot.innerHTML = `
-    <div class="manage-mini-card">
-      <div class="manage-mini-id">
-        <img src="${esc(card.avatarUrl || FALLBACK_AVATAR)}" alt="" />
-        <div>
-          <strong>${esc(card.displayName)}</strong>
-          <span class="mono">${esc(card.memberCode)}</span>
-        </div>
-      </div>
-      <div class="manage-mini-actions">
-        <button type="button" class="btn btn-tonal btn-sm" id="manage-view-public">查看公开档案</button>
-        <button type="button" class="btn btn-danger-tonal btn-sm" id="manage-fill-cancel">填入注销</button>
-      </div>
-    </div>
-  `;
-  attachAvatarFallback(slot);
+  submitBtn.disabled = true;
+  submitBtn.textContent = "正在查验…";
+  errEl.textContent = "";
 
-  $("#manage-view-public")?.addEventListener("click", () => {
-    switchView("lookup");
-    performLookup(card.memberCode);
-  });
+  try {
+    const data = await apiRequest(`/api/public/members/${encodeURIComponent(code)}`);
+    setMyCard(data.profile);
+    pushRecent(data.profile);
+    $("#bind-dlg")?.close();
+    showToast(`已保存 ${data.profile.displayName} 的名片`);
+  } catch (err) {
+    errEl.textContent = err.status === 404 ? "未找到该会员编码对应的公开档案" : err.message;
+    input.classList.add("is-bad");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "查找并保存";
+  }
+});
 
-  $("#manage-fill-cancel")?.addEventListener("click", () => {
-    $("#c-code").value = card.memberCode;
-    $("#c-cred").focus();
-    showToast("已填入您的会员编码，请补充核验信息");
-  });
+/* Cancel Membership Sheet */
+function openCancelSheet() {
+  const dlg = $("#cancel-dlg");
+  const card = getMyCard();
+  $("#c-code").value = card ? card.memberCode : "";
+  $("#c-cred").value = "";
+  $("#cancel-msg").classList.add("is-hidden");
+  $("#cancel-confirm-err").classList.add("is-hidden");
+  $("#cancel-step-form").classList.remove("is-hidden");
+  $("#cancel-step-confirm").classList.add("is-hidden");
+  $("#profile-cancel-ok")?.classList.add("is-hidden");
+  dlg?.showModal();
+  if (card) {
+    $("#c-cred")?.focus();
+  } else {
+    $("#c-code")?.focus();
+  }
 }
 
-$("#forget-my-card")?.addEventListener("click", () => {
-  storage.remove("meea_my_card");
-  renderMyCardBanner();
-  renderManageSavedCard();
-  showToast("已从本机移除快捷名片（不影响云端档案）");
-});
+$("#row-cancel-member")?.addEventListener("click", openCancelSheet);
+$("#cancel-close-btn")?.addEventListener("click", () => $("#cancel-dlg")?.close());
+$("#cancel-abort-btn")?.addEventListener("click", () => $("#cancel-dlg")?.close());
 
 $("#c-code")?.addEventListener("input", () => {
   $("#c-code").value = cleanCode($("#c-code").value);
 });
 
-$("#cancel-form")?.addEventListener("submit", (e) => {
-  e.preventDefault();
+$("#cancel-next-btn")?.addEventListener("click", () => {
   const errBanner = $("#cancel-msg");
-  const okBanner = $("#cancel-ok");
   errBanner.classList.add("is-hidden");
-  okBanner.classList.add("is-hidden");
 
   const code = cleanCode($("#c-code").value);
   const credential = $("#c-cred").value.trim();
@@ -1007,61 +1166,72 @@ $("#cancel-form")?.addEventListener("submit", (e) => {
   }
 
   if (!credential) {
-    errBanner.textContent = "请输入注册时填写的电子邮箱或车牌号用于本人核验";
+    errBanner.textContent = "请输入注册时填写的电子邮箱或车牌号";
     errBanner.classList.remove("is-hidden");
     $("#c-cred").focus();
     return;
   }
 
-  const dlg = $("#confirm-dlg");
   $("#dlg-code").textContent = code;
-  dlg.returnValue = "";
-  dlg.showModal();
+  $("#cancel-confirm-err").classList.add("is-hidden");
+  $("#cancel-step-form").classList.add("is-hidden");
+  $("#cancel-step-confirm").classList.remove("is-hidden");
+});
 
-  dlg.addEventListener(
-    "close",
-    async () => {
-      if (dlg.returnValue !== "ok") return;
-      const btn = $("#cancel-submit-btn");
-      btn.disabled = true;
-      btn.textContent = "正在核验并注销…";
+$("#cancel-back-btn")?.addEventListener("click", () => {
+  $("#cancel-step-confirm").classList.add("is-hidden");
+  $("#cancel-step-form").classList.remove("is-hidden");
+});
 
-      try {
-        await apiRequest(`/api/members/${encodeURIComponent(code)}`, {
-          method: "DELETE",
-          body: JSON.stringify({ credential }),
-        });
+$("#cancel-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = cleanCode($("#c-code").value);
+  const credential = $("#c-cred").value.trim();
+  const confirmErr = $("#cancel-confirm-err");
+  const submitBtn = $("#cancel-submit-btn");
 
-        $("#c-code").value = "";
-        $("#c-cred").value = "";
-        removeRecent(code);
-        clearMyCardIfMatch(code);
+  confirmErr.classList.add("is-hidden");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "正在注销…";
 
-        if (cleanCode(codeInput.value) === code) {
-          lookupResult.innerHTML = "";
-          lookupIntro?.classList.remove("is-hidden");
-        }
+  try {
+    await apiRequest(`/api/members/${encodeURIComponent(code)}`, {
+      method: "DELETE",
+      body: JSON.stringify({ credential }),
+    });
 
-        okBanner.textContent = `会员 ${code} 已永久注销，公开查询入口已即刻失效。`;
-        okBanner.classList.remove("is-hidden");
-        showToast(`会员 ${code} 已注销`);
-      } catch (err) {
-        errBanner.textContent = err.message;
-        errBanner.classList.remove("is-hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "核验并申请注销";
-      }
-    },
-    { once: true }
-  );
+    removeRecent(code);
+    clearMyCardIfMatch(code);
+
+    if (cleanCode(codeInput.value) === code) {
+      lookupResult.innerHTML = "";
+      lookupIntro?.classList.remove("is-hidden");
+    }
+
+    $("#cancel-dlg")?.close();
+    const okBanner = $("#profile-cancel-ok");
+    if (okBanner) {
+      okBanner.textContent = `会员 ${code} 已永久注销，公开查询入口已即刻失效。`;
+      okBanner.classList.remove("is-hidden");
+    }
+    showToast(`会员 ${code} 已注销`);
+  } catch (err) {
+    confirmErr.textContent = err.message;
+    confirmErr.classList.remove("is-hidden");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "确认永久注销";
+  }
 });
 
 /* ==================== INIT ==================== */
+renderProvinceGrid();
 renderPresetGrid();
 showJoinStep(1);
+syncPlateProvinceBadge();
 renderMyCardBanner();
 renderRecentList();
+renderProfileView();
 
 const urlParams = new URLSearchParams(window.location.search);
 const initialCode = cleanCode(urlParams.get("code"));
@@ -1071,5 +1241,5 @@ if (initialCode) {
   switchView("lookup", false);
   performLookup(initialCode);
 } else {
-  switchView(initialHash in VIEW_TITLES ? initialHash : "lookup", false);
+  switchView(initialHash || "lookup", false);
 }
