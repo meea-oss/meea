@@ -1,20 +1,30 @@
 # meea
 
-Official website for **Meea** (`https://meea.top`), built for Cloudflare Pages with automatic deployment via GitHub.
+Full-stack edge web application for **Meea** (`https://meea.top`), running on **Cloudflare Pages + Pages Functions** (free tier) with **Meea Pigeon** as persistent storage.
 
-## Structure
+## Architecture
 
-- `public/` — Static site output (`index.html`, `styles.css`, `script.js`, `favicon.svg`)
-- `wrangler.jsonc` — Cloudflare Pages configuration (`pages_build_output_dir: "./public"`)
-- `.github/workflows/deploy.yml` — Optional GitHub Actions workflow for automated deployment on push to `main`
+- `public/` — Static frontend (`index.html`, `styles.css`, `script.js`, `favicon.svg`)
+- `functions/` — Cloudflare Pages Functions (serverless backend):
+  - `functions/_lib/pigeon.js` — Server-side Meea Pigeon PSP v1 client
+  - `functions/api/health.js` — `GET /api/health`
+  - `functions/api/notes/` — `GET / POST /api/notes`, `GET / PUT / DELETE /api/notes/:id`
+  - `functions/api/tasks/` — `GET / POST /api/tasks`, `GET / PUT / DELETE /api/tasks/:id`
+- `wrangler.jsonc` — Cloudflare Pages configuration
+- `.github/workflows/deploy.yml` — Automated deployment on push to `main`
 
-## Deployment
+## Environment Variables (Cloudflare Encrypted Secrets)
 
-### Option 1: Cloudflare Pages Git Integration (Recommended)
-1. In Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select the `meea` repository (`main` branch).
-3. Set **Build command** to empty and **Build output directory** to `public`.
-4. Add custom domain `meea.top` under **Custom domains**.
+Never commit credentials to this public repository. Configure the following in Cloudflare Pages **Settings → Environment variables**:
 
-### Option 2: GitHub Actions
-Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in GitHub repository **Settings → Secrets and variables → Actions**. Every push to `main` will deploy automatically.
+- `PIGEON_API_URL` — Pigeon PSP v1 bucket endpoint
+- `PIGEON_APP_KEY` (Secret) — Pigeon App Key
+- `PIGEON_APP_SECRET` (Secret) — Pigeon App Secret
+
+## Local Development
+
+```bash
+cp .dev.vars.example .dev.vars
+# Fill in your local credentials in .dev.vars (gitignored)
+npx wrangler pages dev public
+```

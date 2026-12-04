@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meea — 简洁、克制且富有生命力的数字空间</title>
-  <meta name="description" content="Meea（meea.top）是一个以清晰、专注与长久价值为核心的数字空间与产品实验室。" />
-  <meta property="og:title" content="Meea — Digital Space &amp; Studio" />
-  <meta property="og:description" content="简洁、克制且富有生命力的数字空间。现已部署于 meea.top。" />
+  <meta name="description" content="Meea（meea.top）基于 Cloudflare Pages Functions 与 Meea Pigeon 构建的全栈数字空间与在线工作台。" />
+  <meta property="og:title" content="Meea — Digital Space &amp; Workspace" />
+  <meta property="og:description" content="基于 Cloudflare 边缘计算与 Meea Pigeon 存储的轻量全栈应用。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://meea.top" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,9 +26,9 @@
       </a>
 
       <nav class="site-nav" aria-label="Primary Navigation">
+        <a href="#workspace" class="nav-link" id="nav-workspace" data-i18n="nav.workspace">工作台</a>
         <a href="#philosophy" class="nav-link" id="nav-philosophy" data-i18n="nav.philosophy">理念</a>
-        <a href="#focus" class="nav-link" id="nav-focus" data-i18n="nav.focus">方向</a>
-        <a href="#contact" class="nav-link" id="nav-contact" data-i18n="nav.contact">联系</a>
+        <a href="#focus" class="nav-link" id="nav-focus" data-i18n="nav.focus">架构</a>
       </nav>
 
       <div class="header-actions">
@@ -43,19 +43,19 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow reveal" data-i18n="hero.eyebrow">MEEA.TOP · 2026</p>
+          <p class="eyebrow reveal" data-i18n="hero.eyebrow">MEEA.TOP · FULL-STACK EDGE</p>
           <h1 class="hero-title reveal" data-i18n="hero.title">
             为长久而造，<br />让复杂回归清晰。
           </h1>
           <p class="hero-subtitle reveal" data-i18n="hero.subtitle">
-            Meea 是一个独立运转的数字空间。我们专注打磨轻盈、可靠、经得起时间检验的网页体验与软件工具。
+            Meea 现已升级为基于 Cloudflare Pages Functions 与 Meea Pigeon 存储驱动的全栈边缘应用，全部运行于免费边缘资源之上。
           </p>
           <div class="hero-actions reveal">
-            <a href="#focus" class="btn btn-primary" id="hero-cta-explore" data-i18n="hero.ctaPrimary">
-              探索方向
+            <a href="#workspace" class="btn btn-primary" id="hero-cta-workspace" data-i18n="hero.ctaPrimary">
+              打开在线工作台
             </a>
-            <a href="#contact" class="btn btn-ghost" id="hero-cta-contact" data-i18n="hero.ctaSecondary">
-              保持联系
+            <a href="#philosophy" class="btn btn-ghost" id="hero-cta-philosophy" data-i18n="hero.ctaSecondary">
+              了解理念
             </a>
           </div>
         </div>
@@ -63,39 +63,171 @@
         <aside class="hero-specimen reveal" aria-label="Meea Site Index">
           <div class="specimen-card">
             <div class="specimen-head">
-              <span class="specimen-label" data-i18n="specimen.label">站点档案</span>
+              <span class="specimen-label" data-i18n="specimen.label">服务端状态</span>
               <span class="specimen-domain">meea.top</span>
             </div>
             <dl class="specimen-list">
               <div class="specimen-row">
-                <dt data-i18n="specimen.statusKey">运行状态</dt>
-                <dd data-i18n="specimen.statusVal">在线运行中</dd>
+                <dt data-i18n="specimen.runtimeKey">服务端引擎</dt>
+                <dd>Pages Functions</dd>
               </div>
               <div class="specimen-row">
-                <dt data-i18n="specimen.edgeKey">分发网络</dt>
-                <dd>Cloudflare Edge</dd>
+                <dt data-i18n="specimen.storageKey">数据存储</dt>
+                <dd>Meea Pigeon</dd>
+              </div>
+              <div class="specimen-row">
+                <dt data-i18n="specimen.statusKey">连通状态</dt>
+                <dd id="health-status" data-i18n="specimen.checking">检测中…</dd>
               </div>
               <div class="specimen-row">
                 <dt data-i18n="specimen.deployKey">持续部署</dt>
-                <dd>GitHub → Pages</dd>
-              </div>
-              <div class="specimen-row">
-                <dt data-i18n="specimen.editionKey">当前版本</dt>
-                <dd>Edition 01</dd>
+                <dd>GitHub → Edge</dd>
               </div>
             </dl>
             <p class="specimen-note" data-i18n="specimen.note">
-              每一次提交自动构建并发布至全球边缘节点，确保低延迟与稳定访问。
+              所有读写请求均经由 Cloudflare 边缘服务端代理至 Meea Pigeon，密钥仅存于加密环境变量，不暴露于前端与公开仓库。
             </p>
           </div>
         </aside>
       </div>
     </section>
 
+    <section class="section section-tinted" id="workspace">
+      <div class="container">
+        <div class="workspace-top reveal">
+          <div class="section-header workspace-header">
+            <span class="section-index">01</span>
+            <h2 class="section-title" data-i18n="workspace.title">服务端示例工作台</h2>
+          </div>
+
+          <div class="tab-bar" role="tablist" aria-label="CRUD Demos">
+            <button type="button" class="tab-btn is-active" id="tab-notes" role="tab" aria-selected="true" data-tab="notes" data-i18n="workspace.tabNotes">
+              示例一 · 灵感笔记
+            </button>
+            <button type="button" class="tab-btn" id="tab-tasks" role="tab" aria-selected="false" data-tab="tasks" data-i18n="workspace.tabTasks">
+              示例二 · 任务清单
+            </button>
+          </div>
+        </div>
+
+        <p class="workspace-intro reveal" data-i18n="workspace.intro">
+          以下两个模块均通过真实后端接口（/api/notes 与 /api/tasks）实时读写 Meea Pigeon 存储，刷新页面后数据依然持久保留。
+        </p>
+
+        <!-- Panel 1: Notes CRUD -->
+        <div class="workspace-panel is-active" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
+          <div class="crud-layout">
+            <form class="editor-card" id="note-form">
+              <div class="card-head">
+                <h3 class="card-title" id="note-form-title" data-i18n="notes.createTitle">新建笔记</h3>
+                <button type="button" class="text-btn is-hidden" id="note-cancel-edit" data-i18n="common.cancelEdit">取消编辑</button>
+              </div>
+
+              <input type="hidden" id="note-edit-id" value="" />
+
+              <div class="field">
+                <label for="note-title" class="form-label" data-i18n="notes.titleLabel">标题</label>
+                <input type="text" id="note-title" class="form-input" maxlength="120" required placeholder="记录一条想法或摘录…" />
+              </div>
+
+              <div class="field">
+                <label for="note-tag" class="form-label" data-i18n="notes.tagLabel">标签</label>
+                <input type="text" id="note-tag" class="form-input" maxlength="32" placeholder="随记 / 产品 / 技术" value="随记" />
+              </div>
+
+              <div class="field">
+                <label for="note-content" class="form-label" data-i18n="notes.contentLabel">正文</label>
+                <textarea id="note-content" class="form-input form-textarea" rows="5" placeholder="写下详细内容…"></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="note-submit-btn" data-i18n="notes.saveBtn">保存到 Pigeon</button>
+                <span class="status-msg" id="note-status" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+
+            <div class="list-column">
+              <div class="list-toolbar">
+                <input type="search" id="note-search" class="form-input toolbar-search" placeholder="搜索标题、正文或标签…" aria-label="Search notes" />
+                <button type="button" class="btn btn-ghost btn-sm" id="note-refresh" data-i18n="common.refresh">刷新</button>
+              </div>
+              <div class="item-list" id="notes-list" aria-live="polite">
+                <p class="empty-state" data-i18n="common.loading">正在从 Meea Pigeon 加载…</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Tasks CRUD -->
+        <div class="workspace-panel" id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+          <div class="crud-layout">
+            <form class="editor-card" id="task-form">
+              <div class="card-head">
+                <h3 class="card-title" id="task-form-title" data-i18n="tasks.createTitle">新建任务</h3>
+                <button type="button" class="text-btn is-hidden" id="task-cancel-edit" data-i18n="common.cancelEdit">取消编辑</button>
+              </div>
+
+              <input type="hidden" id="task-edit-id" value="" />
+
+              <div class="field">
+                <label for="task-title" class="form-label" data-i18n="tasks.titleLabel">任务名称</label>
+                <input type="text" id="task-title" class="form-input" maxlength="140" required placeholder="例如：完善 meea.top API 监控" />
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="task-priority" class="form-label" data-i18n="tasks.priorityLabel">优先级</label>
+                  <select id="task-priority" class="form-input">
+                    <option value="high">高 · High</option>
+                    <option value="medium" selected>中 · Medium</option>
+                    <option value="low">低 · Low</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="task-status-select" class="form-label" data-i18n="tasks.statusLabel">状态</label>
+                  <select id="task-status-select" class="form-input">
+                    <option value="todo" selected>待办 · Todo</option>
+                    <option value="doing">进行中 · Doing</option>
+                    <option value="done">已完成 · Done</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="task-due" class="form-label" data-i18n="tasks.dueLabel">截止日期（可选）</label>
+                <input type="date" id="task-due" class="form-input" />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="task-submit-btn" data-i18n="tasks.saveBtn">创建任务</button>
+                <span class="status-msg" id="task-status-msg" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+
+            <div class="list-column">
+              <div class="list-toolbar">
+                <div class="filter-group" id="task-filters" role="group" aria-label="Filter tasks by status">
+                  <button type="button" class="filter-btn is-active" data-status="" data-i18n="tasks.filterAll">全部</button>
+                  <button type="button" class="filter-btn" data-status="todo" data-i18n="tasks.filterTodo">待办</button>
+                  <button type="button" class="filter-btn" data-status="doing" data-i18n="tasks.filterDoing">进行中</button>
+                  <button type="button" class="filter-btn" data-status="done" data-i18n="tasks.filterDone">已完成</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="task-refresh" data-i18n="common.refresh">刷新</button>
+              </div>
+              <div class="item-list" id="tasks-list" aria-live="polite">
+                <p class="empty-state" data-i18n="common.loading">正在从 Meea Pigeon 加载…</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="philosophy">
       <div class="container">
         <div class="section-header reveal">
-          <span class="section-index">01</span>
+          <span class="section-index">02</span>
           <h2 class="section-title" data-i18n="philosophy.title">设计原则</h2>
         </div>
 
@@ -106,21 +238,21 @@
 
           <div class="principles-list">
             <article class="principle-item reveal">
-              <h3 class="principle-title" data-i18n="philosophy.p1Title">轻盈即尊重</h3>
+              <h3 class="principle-title" data-i18n="philosophy.p1Title">边缘服务端，零固定成本</h3>
               <p class="principle-desc" data-i18n="philosophy.p1Desc">
-                拒绝臃肿的依赖与多余的装饰。页面在毫秒间呈现，把时间归还给访问者。
+                通过 Cloudflare Pages Functions 在全球边缘执行服务端逻辑，无需维护独立服务器。
               </p>
             </article>
             <article class="principle-item reveal">
-              <h3 class="principle-title" data-i18n="philosophy.p2Title">边界清晰</h3>
+              <h3 class="principle-title" data-i18n="philosophy.p2Title">Meea Pigeon 持久化</h3>
               <p class="principle-desc" data-i18n="philosophy.p2Desc">
-                每一个交互都有明确意图，信息层级自然流畅，无论桌面还是移动端皆可舒适阅读。
+                业务数据经由统一服务端客户端写入 Meea Pigeon 分布式对象存储，接口清晰、易于扩展。
               </p>
             </article>
             <article class="principle-item reveal">
-              <h3 class="principle-title" data-i18n="philosophy.p3Title">持续演进</h3>
+              <h3 class="principle-title" data-i18n="philosophy.p3Title">密钥与代码完全隔离</h3>
               <p class="principle-desc" data-i18n="philosophy.p3Desc">
-                从这第一页出发，随想法成熟逐步生长，依托自动化流程保持优雅迭代。
+                公开仓库不含任何敏感凭证，所有 AppKey 与 Secret 均通过 Cloudflare 加密环境变量注入。
               </p>
             </article>
           </div>
@@ -128,69 +260,38 @@
       </div>
     </section>
 
-    <section class="section section-tinted" id="focus">
+    <section class="section" id="focus">
       <div class="container">
         <div class="section-header reveal">
-          <span class="section-index">02</span>
-          <h2 class="section-title" data-i18n="focus.title">正在构建</h2>
+          <span class="section-index">03</span>
+          <h2 class="section-title" data-i18n="focus.title">服务端接口一览</h2>
         </div>
 
         <div class="focus-grid">
           <article class="focus-card reveal">
-            <span class="focus-tag">01 / WEB</span>
-            <h3 class="focus-card-title" data-i18n="focus.c1Title">极简网页体验</h3>
+            <span class="focus-tag">GET / POST / PUT / DELETE</span>
+            <h3 class="focus-card-title">/api/notes</h3>
             <p class="focus-card-desc" data-i18n="focus.c1Desc">
-              基于现代标准与全球边缘分发，打造加载迅速、细节考究的在线界面。
+              灵感笔记完整增删查改接口，支持关键词搜索与标签筛选，存储于 notes/*.json。
             </p>
           </article>
 
           <article class="focus-card reveal">
-            <span class="focus-tag">02 / TOOLS</span>
-            <h3 class="focus-card-title" data-i18n="focus.c2Title">实用效率工具</h3>
+            <span class="focus-tag">GET / POST / PUT / DELETE</span>
+            <h3 class="focus-card-title">/api/tasks</h3>
             <p class="focus-card-desc" data-i18n="focus.c2Desc">
-              围绕日常工作流中的真实痛点，设计即开即用、无冗余干扰的小型工具。
+              任务清单完整增删查改接口，支持状态流转与优先级过滤，存储于 tasks/*.json。
             </p>
           </article>
 
           <article class="focus-card reveal">
-            <span class="focus-tag">03 / NOTES</span>
-            <h3 class="focus-card-title" data-i18n="focus.c3Title">想法与记录</h3>
+            <span class="focus-tag">GET · DIAGNOSTICS</span>
+            <h3 class="focus-card-title">/api/health</h3>
             <p class="focus-card-desc" data-i18n="focus.c3Desc">
-              沉淀产品思考、技术实践与设计笔记，让每一次探索都留下清晰轨迹。
+              实时检测 Cloudflare Pages Functions 运行状态与 Meea Pigeon 存储延迟。
             </p>
           </article>
         </div>
-      </div>
-    </section>
-
-    <section class="section" id="contact">
-      <div class="container contact-grid">
-        <div class="contact-info reveal">
-          <span class="section-index">03</span>
-          <h2 class="section-title" data-i18n="contact.title">保持联系</h2>
-          <p class="contact-desc" data-i18n="contact.desc">
-            如果你对 Meea 正在做的事情感兴趣，或者希望交流合作想法，欢迎留下邮箱，我们会在新内容上线时通知你。
-          </p>
-        </div>
-
-        <form class="contact-form reveal" id="notify-form" novalidate>
-          <label for="email-input" class="form-label" data-i18n="contact.emailLabel">电子邮箱</label>
-          <div class="form-row">
-            <input
-              type="email"
-              id="email-input"
-              name="email"
-              class="form-input"
-              placeholder="name@example.com"
-              autocomplete="email"
-              required
-            />
-            <button type="submit" class="btn btn-primary" id="notify-submit" data-i18n="contact.submit">
-              订阅更新
-            </button>
-          </div>
-          <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
-        </form>
       </div>
     </section>
   </main>
@@ -201,7 +302,7 @@
         © <span id="current-year">2026</span> Meea · meea.top
       </p>
       <p class="footer-meta" data-i18n="footer.meta">
-        Crafted with clarity · Powered by Cloudflare
+        Cloudflare Pages Functions · Meea Pigeon Storage
       </p>
     </div>
   </footer>

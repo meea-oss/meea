@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `wrangler pages dev public` testing (never commit .dev.vars)
+PIGEON_API_URL=https://pigeon.meea.top/psp/v1/<space>/<bucket>
+PIGEON_APP_KEY=<your-pigeon-app-key>
+PIGEON_APP_SECRET=<your-pigeon-app-secret>
