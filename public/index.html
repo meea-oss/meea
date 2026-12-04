@@ -1,249 +1,192 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>移动电子眼联盟 · Meea 会员系统</title>
-  <meta name="description" content="移动电子眼联盟（Meea）会员系统：公开会员档案查询、联盟会员注册与注销。" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b5fff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>移动电子眼联盟 · Meea</title>
+  <meta name="description" content="移动电子眼联盟（Meea）：公开会员编码查询、三步加入联盟、会员注销。" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="app">
+    <!-- Desktop sidebar -->
+    <aside class="sidebar" aria-label="主导航">
+      <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">M</span><span><b>meea</b><small>移动电子眼联盟</small></span></a>
+      <nav class="nav" id="side-nav">
+        <button class="nav-item is-active" data-tab="lookup"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>公开查询</span></button>
+        <button class="nav-item" data-tab="join"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>加入联盟</span></button>
+        <button class="nav-item" data-tab="manage"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>会员管理</span></button>
+      </nav>
+      <p class="side-note">仅公开会员名、会员编码与公开头像。邮箱和车牌号永不公开。</p>
+    </aside>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="/" class="brand" aria-label="移动电子眼联盟 Meea">
-        <span class="brand-mark" aria-hidden="true">M</span>
-        <span class="brand-name">meea</span>
-      </a>
-      <span class="header-label">移动电子眼联盟</span>
+    <div class="content">
+      <header class="topbar">
+        <a href="/" class="brand brand-sm"><span class="brand-mark" aria-hidden="true">M</span><b>meea</b></a>
+        <h1 class="topbar-title" id="topbar-title">公开查询</h1>
+        <span class="topbar-spacer"></span>
+      </header>
+
+      <main class="page">
+        <!-- ========== LOOKUP ========== -->
+        <section class="view" id="view-lookup" data-view="lookup">
+          <div class="hero">
+            <p class="eyebrow">MEEA PUBLIC LOOKUP</p>
+            <h2>核验联盟会员</h2>
+            <p>输入 8 位会员编码，即时查看公开档案。</p>
+          </div>
+
+          <form id="lookup-form" class="card" novalidate>
+            <label for="code-input" class="label">会员编码</label>
+            <div class="code-field">
+              <input id="code-input" class="input mono code-input" inputmode="text" autocapitalize="characters"
+                     autocomplete="off" spellcheck="false" maxlength="8" placeholder="3M4J3XMA" aria-describedby="lookup-msg" />
+              <button type="button" class="icon-btn" id="paste-btn" aria-label="粘贴编码">
+                <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+              </button>
+            </div>
+            <div class="code-progress" aria-hidden="true"><i id="code-bar"></i></div>
+            <p class="hint" id="lookup-msg" role="status" aria-live="polite">由 0–9 与 A–Z 组成，共 8 位</p>
+            <button type="submit" class="btn btn-primary btn-block" id="lookup-btn">查询</button>
+          </form>
+
+          <div id="lookup-result" aria-live="polite"></div>
+
+          <section class="recent is-hidden" id="recent">
+            <div class="section-head"><h3>最近查询</h3><button class="link" id="recent-clear">清除</button></div>
+            <ul class="chips" id="recent-list"></ul>
+          </section>
+        </section>
+
+        <!-- ========== JOIN ========== -->
+        <section class="view is-hidden" id="view-join" data-view="join">
+          <div id="join-flow">
+            <div class="stepper" aria-label="注册进度">
+              <div class="step is-active" data-step="1"><i>1</i><span>身份</span></div>
+              <div class="step-line"></div>
+              <div class="step" data-step="2"><i>2</i><span>验证信息</span></div>
+              <div class="step-line"></div>
+              <div class="step" data-step="3"><i>3</i><span>确认</span></div>
+            </div>
+
+            <form id="join-form" class="card" novalidate>
+              <!-- Step 1 -->
+              <div class="step-panel" data-panel="1">
+                <h2 class="card-title">设置公开身份</h2>
+                <p class="card-sub">这些信息将对所有人可见。</p>
+
+                <div class="preview">
+                  <img id="pv-avatar" alt="头像预览" />
+                  <div><b id="pv-name">你的会员名</b><small>公开预览</small></div>
+                </div>
+
+                <label class="label" for="f-name">会员名 <em class="tag">公开</em></label>
+                <input id="f-name" class="input" maxlength="32" autocomplete="nickname" placeholder="1–32 个字符" />
+                <p class="err" data-err="name"></p>
+
+                <div class="label-row">
+                  <span class="label">公开头像 <em class="tag">公开</em></span>
+                  <div class="seg" role="tablist">
+                    <button type="button" class="is-active" id="mode-preset">随机</button>
+                    <button type="button" id="mode-github">GitHub</button>
+                  </div>
+                </div>
+                <div id="box-preset">
+                  <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-label="选择头像"></div>
+                  <button type="button" class="link" id="shuffle-btn">换一批</button>
+                </div>
+                <div id="box-github" class="is-hidden">
+                  <div class="gh-row">
+                    <input id="f-gh" class="input" placeholder="GitHub 用户名" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                  </div>
+                  <p class="hint">仅引用 GitHub 公开头像，不支持上传图片。</p>
+                </div>
+                <p class="err" data-err="avatar"></p>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="step-panel is-hidden" data-panel="2">
+                <h2 class="card-title">验证信息</h2>
+                <p class="card-sub">仅用于注销时核验本人，<b>不会公开</b>。</p>
+
+                <label class="label" for="f-email">电子邮箱 <em class="tag tag-private">不公开</em></label>
+                <input id="f-email" type="email" class="input" autocomplete="email" inputmode="email" placeholder="name@example.com" />
+                <p class="err" data-err="email"></p>
+
+                <label class="label" for="f-plate">车牌号 <em class="tag tag-private">不公开</em></label>
+                <input id="f-plate" class="input" maxlength="12" autocomplete="off" placeholder="例如：京A88888" />
+                <p class="err" data-err="plate"></p>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="step-panel is-hidden" data-panel="3">
+                <h2 class="card-title">确认并加入</h2>
+                <p class="card-sub">请核对信息。</p>
+                <dl class="summary">
+                  <div><dt>公开</dt><dd><img id="sm-avatar" alt="" /><span id="sm-name"></span></dd></div>
+                  <div><dt>邮箱</dt><dd id="sm-email"></dd></div>
+                  <div><dt>车牌</dt><dd id="sm-plate"></dd></div>
+                </dl>
+                <label class="check">
+                  <input type="checkbox" id="f-agree" />
+                  <span>我已阅读并同意《移动电子眼联盟加入协议》，同意公开会员名、会员编码与公开头像。</span>
+                </label>
+                <p class="err" data-err="agree"></p>
+              </div>
+
+              <p class="err err-form" id="join-msg" role="alert"></p>
+
+              <div class="actions">
+                <button type="button" class="btn btn-ghost" id="join-back">上一步</button>
+                <button type="submit" class="btn btn-primary" id="join-next">下一步</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="join-done" class="is-hidden"></div>
+        </section>
+
+        <!-- ========== MANAGE ========== -->
+        <section class="view is-hidden" id="view-manage" data-view="manage">
+          <div class="hero">
+            <p class="eyebrow">MEMBER CENTER</p>
+            <h2>会员管理</h2>
+            <p>核验身份后可注销会员，注销后公开查询立即失效。</p>
+          </div>
+          <form id="cancel-form" class="card" novalidate>
+            <label class="label" for="c-code">会员编码</label>
+            <input id="c-code" class="input mono" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="3M4J3XMA" />
+            <label class="label" for="c-cred">注册邮箱或车牌号</label>
+            <input id="c-cred" class="input" autocomplete="off" placeholder="用于核验本人" />
+            <p class="err err-form" id="cancel-msg" role="status"></p>
+            <button type="submit" class="btn btn-danger btn-block">申请注销</button>
+          </form>
+        </section>
+      </main>
     </div>
-  </header>
 
-  <main class="main-shell">
-    <div class="container member-wrap">
-      <div class="page-intro">
-        <p class="eyebrow">MOBILE ELECTRONIC EYE ALLIANCE</p>
-        <h1 class="page-title">移动电子眼联盟</h1>
-        <p class="page-subtitle">通过 8 位会员编码公开查验联盟成员档案，或申请加入与注销会员。</p>
+    <!-- Mobile bottom tab bar -->
+    <nav class="tabbar" id="tabbar" aria-label="主导航">
+      <button class="tab is-active" data-tab="lookup"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>查询</span></button>
+      <button class="tab" data-tab="join"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>加入</span></button>
+      <button class="tab" data-tab="manage"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>我的</span></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirm-dlg" class="sheet">
+    <form method="dialog">
+      <h3>确认永久注销？</h3>
+      <p>注销后公开查询立即失效，且不可恢复。</p>
+      <div class="actions">
+        <button value="cancel" class="btn btn-ghost">取消</button>
+        <button value="ok" class="btn btn-danger">确认注销</button>
       </div>
-
-      <div class="tab-bar" role="tablist" aria-label="联盟会员功能">
-        <button type="button" class="tab-btn is-active" id="tab-public" role="tab" aria-selected="true" data-tab="public">
-          公开查询
-        </button>
-        <button type="button" class="tab-btn" id="tab-register" role="tab" aria-selected="false" data-tab="register">
-          加入联盟
-        </button>
-        <button type="button" class="tab-btn" id="tab-cancel" role="tab" aria-selected="false" data-tab="cancel">
-          会员注销
-        </button>
-      </div>
-
-      <!-- Tab 1: Public Member Lookup -->
-      <section class="panel-card" id="panel-public" role="tabpanel" aria-labelledby="tab-public">
-        <form id="public-lookup-form" novalidate>
-          <div class="field">
-            <label for="public-code-input" class="form-label">输入 8 位会员编码</label>
-            <div class="lookup-row">
-              <input
-                type="text"
-                id="public-code-input"
-                class="form-input mono-input"
-                placeholder="例如：3M4J3XMA"
-                maxlength="8"
-                autocomplete="off"
-                spellcheck="false"
-                required
-              />
-              <button type="submit" class="btn btn-primary" id="public-lookup-btn">公开查询</button>
-            </div>
-            <p class="field-hint">仅展示联盟协议约定公开的会员名、会员编码与公开头像，不披露隐私信息。</p>
-          </div>
-          <p class="feedback-msg" id="public-feedback" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <!-- Public Profile Result Card -->
-      <section class="member-card is-hidden" id="public-profile-card" aria-live="polite">
-        <div class="member-card-head">
-          <span class="member-card-kicker">MEEA · PUBLIC PROFILE</span>
-          <span class="member-card-status">联盟认证成员</span>
-        </div>
-
-        <div class="profile-identity">
-          <img id="public-avatar" class="profile-avatar" src="" alt="会员公开头像" />
-          <div class="profile-main">
-            <span class="code-label">会员名</span>
-            <h2 class="profile-name" id="public-display-name">—</h2>
-          </div>
-        </div>
-
-        <div class="code-block">
-          <span class="code-label">会员编码</span>
-          <div class="code-row">
-            <code class="member-code" id="public-member-code">--------</code>
-            <div class="code-actions">
-              <button type="button" class="btn btn-ghost btn-sm" id="copy-public-code-btn">复制编码</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="copy-public-link-btn">复制查询链接</button>
-            </div>
-          </div>
-        </div>
-
-        <p class="public-scope-note" id="public-scope-note">
-          当前公开范围：会员名、会员编码、公开头像（依据《移动电子眼联盟加入协议》公开）。
-        </p>
-      </section>
-
-      <!-- Tab 2: Join Alliance (Register) -->
-      <section class="panel-card is-hidden" id="panel-register" role="tabpanel" aria-labelledby="tab-register">
-        <form id="register-form" novalidate>
-          <div class="field">
-            <label for="reg-name" class="form-label">会员名 <span class="label-tag">公开</span></label>
-            <input
-              type="text"
-              id="reg-name"
-              class="form-input"
-              placeholder="对外展示的会员昵称（1–32 字符）"
-              maxlength="32"
-              autocomplete="nickname"
-              required
-            />
-          </div>
-
-          <div class="field-grid">
-            <div class="field">
-              <label for="reg-email" class="form-label">电子邮箱 <span class="label-tag label-tag-private">不公开</span></label>
-              <input
-                type="email"
-                id="reg-email"
-                class="form-input"
-                placeholder="name@example.com"
-                autocomplete="email"
-                required
-              />
-            </div>
-
-            <div class="field">
-              <label for="reg-plate" class="form-label">车牌号 <span class="label-tag label-tag-private">不公开</span></label>
-              <input
-                type="text"
-                id="reg-plate"
-                class="form-input"
-                placeholder="例如：京A88888"
-                maxlength="12"
-                autocomplete="off"
-                required
-              />
-            </div>
-          </div>
-
-          <!-- Public Avatar Picker (No Image Upload) -->
-          <div class="field">
-            <div class="label-row">
-              <label class="form-label">公开头像 <span class="label-tag">公开 · 仅限公开头像源，不支持上传</span></label>
-              <div class="avatar-mode-switch">
-                <button type="button" class="mini-btn is-active" id="avatar-mode-preset" data-mode="preset">公开预设</button>
-                <button type="button" class="mini-btn" id="avatar-mode-github" data-mode="github">GitHub 头像</button>
-              </div>
-            </div>
-
-            <div id="avatar-preset-box">
-              <div class="avatar-grid" id="avatar-preset-grid" role="radiogroup" aria-label="选择公开头像"></div>
-              <button type="button" class="text-btn" id="avatar-shuffle-btn">换一批公开头像</button>
-            </div>
-
-            <div id="avatar-github-box" class="is-hidden">
-              <div class="lookup-row">
-                <input
-                  type="text"
-                  id="github-username-input"
-                  class="form-input"
-                  placeholder="输入 GitHub 用户名，例如 octocat"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button type="button" class="btn btn-ghost btn-sm" id="github-preview-btn">加载预览</button>
-              </div>
-              <div class="github-preview is-hidden" id="github-preview-wrap">
-                <img id="github-preview-img" class="profile-avatar-sm" src="" alt="GitHub 公开头像预览" />
-                <span class="field-hint" id="github-preview-text"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Alliance Agreement -->
-          <div class="agreement-box">
-            <details class="agreement-details">
-              <summary class="agreement-summary">查看《移动电子眼联盟加入协议》（2026-v1）</summary>
-              <div class="agreement-body">
-                <p>1. <strong>信息公开约定</strong>：您自愿加入移动电子眼联盟（Meea），并同意联盟通过 8 位会员编码向公众提供公开查询服务。</p>
-                <p>2. <strong>当前公开范围</strong>：现阶段公开查询仅展示您的<strong>会员名、会员编码及所选公开头像</strong>。您的电子邮箱与车牌号仅用于内部注册去重与注销核验，不在公开入口展示。</p>
-                <p>3. <strong>头像获取规范</strong>：会员头像仅支持引用系统认可的公开头像服务，不支持上传本地图片。</p>
-                <p>4. <strong>后续扩展说明</strong>：随联盟功能演进，后期可能会在更新协议并公告的前提下公开更多合规信息。</p>
-                <p>5. <strong>随时注销权</strong>：您可随时凭会员编码与注册邮箱或车牌号注销会员，注销后公开查询将立即失效。</p>
-              </div>
-            </details>
-
-            <label class="agreement-check" for="reg-agreement">
-              <input type="checkbox" id="reg-agreement" required />
-              <span>我已阅读并同意《移动电子眼联盟加入协议》，同意公开会员名、会员编码及公开头像，并知悉后期可能按更新协议公开更多信息。</span>
-            </label>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="reg-submit">同意协议并加入联盟</button>
-            <p class="feedback-msg" id="reg-feedback" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-      </section>
-
-      <!-- Tab 3: Cancel Membership -->
-      <section class="panel-card is-hidden" id="panel-cancel" role="tabpanel" aria-labelledby="tab-cancel">
-        <form id="cancel-form" novalidate>
-          <div class="field">
-            <label for="cancel-code" class="form-label">8 位会员编码</label>
-            <input
-              type="text"
-              id="cancel-code"
-              class="form-input mono-input"
-              placeholder="例如：3M4J3XMA"
-              maxlength="8"
-              autocomplete="off"
-              spellcheck="false"
-              required
-            />
-          </div>
-
-          <div class="field">
-            <label for="cancel-credential" class="form-label">身份核验（注册邮箱 或 车牌号）</label>
-            <input
-              type="text"
-              id="cancel-credential"
-              class="form-input"
-              placeholder="输入注册时填写的邮箱或车牌号以核验本人操作"
-              autocomplete="off"
-              required
-            />
-          </div>
-
-          <div class="form-actions">
-            <button type="button" class="btn btn-danger-outline" id="cancel-step1-btn">申请注销会员</button>
-            <div class="confirm-box is-hidden" id="cancel-confirm-box">
-              <span class="confirm-text">注销后公开查询立即失效且不可恢复，确认继续？</span>
-              <button type="submit" class="btn btn-danger btn-sm" id="cancel-confirm-btn">确认永久注销</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="cancel-abort-btn">取消</button>
-            </div>
-          </div>
-          <p class="feedback-msg" id="cancel-feedback" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-    </div>
-  </main>
+    </form>
+  </dialog>
 
   <script src="/script.js" defer></script>
 </body>
