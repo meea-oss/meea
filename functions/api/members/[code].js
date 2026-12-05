@@ -1,17 +1,23 @@
 import {
-  pigeonGetJson,
   pigeonDelete,
   jsonResponse,
   errorResponse,
 } from "../../_lib/pigeon.js";
 import { isValidMemberCode } from "../../_lib/memberCode.js";
-import { EMAIL_REGEX, normalizeEmail } from "../../_lib/memberSchema.js";
-import { MEMBERS_PREFIX, deletePlateIndex } from "../../_lib/memberStore.js";
+import { normalizeEmail } from "../../_lib/memberSchema.js";
+import {
+  MEMBERS_PREFIX,
+  deleteEmailIndex,
+  deletePlateIndex,
+  deleteSession,
+} from "../../_lib/memberStore.js";
+import { verifyPassword } from "../../_lib/crypto.js";
+import { getAuthenticatedMember, buildClearSessionCookie } from "../../_lib/session.js";
 
 /**
  * Deregister a member by 8-char memberCode.
- * Because license plates can now be queried publicly to resolve memberCode,
- * cancellation strictly requires matching the registered email address.
+ * Requires an active authenticated session belonging to `:code` AND password verification
+ * (or email verification for legacy accounts created before passwords existed).
  */
 export async function onRequestDelete({ params, request, env }) {
   try {
@@ -20,36 +26,44 @@ export async function onRequestDelete({ params, request, env }) {
       return errorResponse("会员编码格式不正确（需为 8 位大写字母与数字）", 400, "INVALID_CODE");
     }
 
+    const auth = await getAuthenticatedMember(env, request);
+    if (!auth || auth.member.memberCode !== code) {
+      return errorResponse("请先在「个人」页面登录本人账号后再执行注销", 401, "AUTH_REQUIRED");
+    }
+
     const body = await request.json().catch(() => null);
-    const rawEmail = String(body?.email ?? body?.credential ?? "").trim();
-    if (!rawEmail) {
-      return errorResponse("注销需核验注册电子邮箱", 400, "EMAIL_REQUIRED");
-    }
+    const existing = auth.member;
 
-    const email = normalizeEmail(rawEmail);
-    if (!EMAIL_REGEX.test(email)) {
-      return errorResponse(
-        "请输入注册时填写的电子邮箱进行核验（不支持仅凭车牌号注销）",
-        400,
-        "INVALID_EMAIL"
-      );
-    }
-
-    const existing = await pigeonGetJson(env, `${MEMBERS_PREFIX}${code}.json`);
-    if (!existing) {
-      return errorResponse("会员不存在或已注销", 404, "NOT_FOUND");
-    }
-
-    if ((existing.email || "").toLowerCase() !== email) {
-      return errorResponse("注册邮箱与该会员编码不匹配，无法注销", 403, "EMAIL_MISMATCH");
+    if (existing.passwordHash && existing.passwordSalt) {
+      const password = typeof body?.password === "string" ? body.password : "";
+      if (!password) {
+        return errorResponse("请输入登录密码以确认永久注销", 400, "PASSWORD_REQUIRED");
+      }
+      const ok = await verifyPassword(password, existing.passwordSalt, existing.passwordHash);
+      if (!ok) {
+        return errorResponse("登录密码不正确，无法注销", 403, "PASSWORD_MISMATCH");
+      }
+    } else {
+      const email = normalizeEmail(body?.email ?? body?.credential ?? "");
+      if (!email || normalizeEmail(existing.email) !== email) {
+        return errorResponse("注册邮箱核验不匹配，无法注销", 403, "EMAIL_MISMATCH");
+      }
     }
 
     await pigeonDelete(env, `${MEMBERS_PREFIX}${code}.json`);
+    if (existing.email) {
+      await deleteEmailIndex(env, existing.email);
+    }
     if (existing.plateNumber) {
       await deletePlateIndex(env, existing.plateNumber);
     }
+    await deleteSession(env, auth.rawToken);
 
-    return jsonResponse({ memberCode: code, deleted: true });
+    return jsonResponse(
+      { memberCode: code, deleted: true },
+      200,
+      { "Set-Cookie": buildClearSessionCookie(request) }
+    );
   } catch (err) {
     return errorResponse(
       err instanceof Error ? err.message : "注销会员失败",

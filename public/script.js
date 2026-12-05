@@ -14,6 +14,7 @@ const PROVINCES = [
 const CODE_RE = /^[0-9A-Z]{8}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PLATE_RE = /^[\u4e00-\u9fa5A-Z0-9·-]{5,12}$/;
+const OTP_RE = /^\d{6}$/;
 const GH_USER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 
 const VIEW_TITLES = {
@@ -24,8 +25,8 @@ const VIEW_TITLES = {
 
 const JOIN_META = {
   1: { kicker: "第 1 步，共 3 步 · 公开档案", heading: "打造你的联盟名片", next: "继续" },
-  2: { kicker: "第 2 步，共 3 步 · 核验信息", heading: "设置安全核验凭证", next: "下一步" },
-  3: { kicker: "第 3 步，共 3 步 · 协议确认", heading: "确认并加入联盟", next: "同意协议并加入" },
+  2: { kicker: "第 2 步，共 3 步 · 账号安全", heading: "设置邮箱、密码与车牌", next: "下一步" },
+  3: { kicker: "第 3 步，共 3 步 · 协议确认", heading: "确认并发送激活邮件", next: "同意并发送激活邮件" },
 };
 
 const FALLBACK_AVATAR =
@@ -73,7 +74,7 @@ const storage = {
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore storage errors
+      // Ignore quota errors
     }
   },
   remove(key) {
@@ -85,8 +86,12 @@ const storage = {
   },
 };
 
+// Remove legacy unauthenticated local card binding key
+storage.remove("meea_my_card");
+
 async function apiRequest(path, options = {}) {
   const res = await fetch(path, {
+    credentials: "same-origin",
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -111,7 +116,7 @@ function showToast(message) {
   el.textContent = message;
   el.classList.add("is-on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("is-on"), 2200);
+  toastTimer = setTimeout(() => el.classList.remove("is-on"), 2300);
 }
 
 async function copyText(text, successMsg) {
@@ -152,16 +157,46 @@ function attachAvatarFallback(root) {
   });
 }
 
-/* Backdrop tap to close dialogs smoothly */
+function startCooldown(btn, defaultLabel, seconds = 60) {
+  if (!btn) return () => {};
+  let remaining = seconds;
+  btn.disabled = true;
+  btn.textContent = `${remaining}s 后重发`;
+  const id = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearInterval(id);
+      btn.disabled = false;
+      btn.textContent = defaultLabel;
+    } else {
+      btn.textContent = `${remaining}s 后重发`;
+    }
+  }, 1000);
+  return () => {
+    clearInterval(id);
+    btn.disabled = false;
+    btn.textContent = defaultLabel;
+  };
+}
+
 $$("dialog.md-dialog").forEach((dlg) => {
   dlg.addEventListener("click", (e) => {
     if (e.target === dlg) dlg.close("cancel");
   });
 });
 
+/* Password visibility toggles */
+$$("[data-toggle-pw]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = document.getElementById(btn.dataset.togglePw);
+    if (!target) return;
+    target.type = target.type === "password" ? "text" : "password";
+  });
+});
+
 /* ==================== NAVIGATION ==================== */
 function resolveTab(raw) {
-  if (raw === "manage" || raw === "cancel") return "profile";
+  if (raw === "manage" || raw === "cancel" || raw === "login") return "profile";
   return raw in VIEW_TITLES ? raw : "lookup";
 }
 
@@ -209,10 +244,28 @@ $("#top-privacy-btn")?.addEventListener("click", () => {
   $("#privacy-dlg")?.showModal();
 });
 
+/* ==================== AUTH SESSION STATE ==================== */
+let currentAuthMember = null;
+
+function setAuthenticatedMember(member) {
+  currentAuthMember = member || null;
+  renderMyCardBanner();
+  renderProfileView();
+}
+
+async function fetchAuthSession() {
+  try {
+    const data = await apiRequest("/api/auth/me");
+    setAuthenticatedMember(data.authenticated ? data.member : null);
+  } catch {
+    setAuthenticatedMember(null);
+  }
+}
+
 /* ==================== MEMBER PASS CARD COMPONENT ==================== */
 function renderMemberPassHtml(profile, badgeLabel = "联盟认证成员") {
   const sourceLabel = profile.avatarSource === "github" ? "GitHub 头像" : "DiceBear 头像";
-  const version = profile.agreementVersion || "2026-v2";
+  const version = profile.agreementVersion || "2026-v3";
   return `
     <article class="member-pass">
       <div class="pass-header">
@@ -280,52 +333,25 @@ function bindMemberPassActions(container, profile) {
   });
 }
 
-/* ==================== LOCAL CARD & RECENT HISTORY ==================== */
-function getMyCard() {
-  return storage.get("meea_my_card", null);
-}
-
-function setMyCard(profile) {
-  if (!profile?.memberCode) return;
-  storage.set("meea_my_card", {
-    memberCode: profile.memberCode,
-    displayName: profile.displayName || "联盟成员",
-    avatarUrl: profile.avatarUrl || "",
-    avatarSource: profile.avatarSource || "dicebear",
-  });
-  renderMyCardBanner();
-  renderProfileView();
-}
-
-function clearMyCardIfMatch(code) {
-  const cur = getMyCard();
-  if (cur && cur.memberCode === code) {
-    storage.remove("meea_my_card");
-  }
-  renderMyCardBanner();
-  renderProfileView();
-}
-
 function renderMyCardBanner() {
   const banner = $("#my-card-banner");
-  const card = getMyCard();
   if (!banner) return;
-  if (!card) {
+  if (!currentAuthMember) {
     banner.classList.add("is-hidden");
     return;
   }
-  $("#my-card-avatar").src = card.avatarUrl || FALLBACK_AVATAR;
-  $("#my-card-name").textContent = card.displayName;
-  $("#my-card-code").textContent = card.memberCode;
+  $("#my-card-avatar").src = currentAuthMember.avatarUrl || FALLBACK_AVATAR;
+  $("#my-card-name").textContent = currentAuthMember.displayName;
+  $("#my-card-code").textContent = currentAuthMember.memberCode;
   banner.classList.remove("is-hidden");
   attachAvatarFallback(banner);
 }
 
 $("#my-card-open")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) performLookup(card.memberCode, "code");
+  if (currentAuthMember) performLookup(currentAuthMember.memberCode, "code");
 });
 
+/* ==================== RECENT LOOKUPS ==================== */
 function getRecentList() {
   return storage.get("meea_recent", []);
 }
@@ -592,7 +618,7 @@ async function performLookup(rawQuery, forcedMode = "auto") {
         }</h3>
         <p>${
           isNotFound
-            ? "请核对输入是否正确，或该车辆尚未加入联盟 / 已主动注销。"
+            ? "请核对输入是否正确，或该车辆尚未完成激活 / 已注销。"
             : esc(err.message)
         }</p>
         <div class="empty-state-actions">
@@ -622,10 +648,11 @@ async function performLookup(rawQuery, forcedMode = "auto") {
 /* ==================== VIEW 2: JOIN ALLIANCE ==================== */
 const joinState = {
   step: 1,
-  mode: "preset", // "preset" | "github"
+  mode: "preset",
   styleFilter: "all",
   avatarUrl: "",
   batch: 0,
+  pendingEmail: "",
 };
 
 function makeSeed() {
@@ -787,8 +814,10 @@ $("#f-name")?.addEventListener("input", () => {
   syncLivePreview();
 });
 
-/* Step 2: Email Assists & Province Picker Sheet */
+/* Step 2: Email, Password, Confirm Password, & Plate */
 const fEmail = $("#f-email");
+const fPw = $("#f-pw");
+const fPw2 = $("#f-pw2");
 const emailAssists = $("#email-assists");
 
 fEmail?.addEventListener("input", () => {
@@ -808,7 +837,16 @@ emailAssists?.addEventListener("click", (e) => {
   fEmail.value = `${localPart}${btn.dataset.domain}`;
   emailAssists.classList.add("is-hidden");
   setFieldError("email", "", fEmail);
-  $("#f-plate")?.focus();
+  fPw?.focus();
+});
+
+fPw?.addEventListener("input", () => {
+  if (fPw.value.length >= 8) setFieldError("pw", "", fPw);
+  if (fPw2.value && fPw2.value === fPw.value) setFieldError("pw2", "", fPw2);
+});
+
+fPw2?.addEventListener("input", () => {
+  if (fPw2.value === fPw.value) setFieldError("pw2", "", fPw2);
 });
 
 const fPlate = $("#f-plate");
@@ -816,7 +854,7 @@ const plateTrigger = $("#plate-prov-trigger");
 const plateLabel = $("#plate-prov-label");
 const plateCombo = fPlate?.closest(".plate-combo");
 
-let provinceTarget = "join"; // "join" | "lookup"
+let provinceTarget = "join";
 let plateComposing = false;
 
 function highlightProvinceGrid(firstChar) {
@@ -915,14 +953,8 @@ $("#province-grid")?.addEventListener("click", (e) => {
   fPlate.setSelectionRange(len, len);
 });
 
-/* Step 3: Agreement Modal & Consent Toggle */
-$("#open-agreement-btn")?.addEventListener("click", () => {
-  $("#agreement-dlg")?.showModal();
-});
-
-$("#agr-close-btn")?.addEventListener("click", () => {
-  $("#agreement-dlg")?.close();
-});
+$("#open-agreement-btn")?.addEventListener("click", () => $("#agreement-dlg")?.showModal());
+$("#agr-close-btn")?.addEventListener("click", () => $("#agreement-dlg")?.close());
 
 $("#f-agree")?.addEventListener("change", () => {
   const checked = $("#f-agree").checked;
@@ -963,14 +995,27 @@ function validateJoinStep(step) {
 
   if (step === 2) {
     const email = fEmail.value.trim().toLowerCase();
+    const pw = fPw.value;
+    const pw2 = fPw2.value;
     const plate = normalizePlate(fPlate.value);
+
     const emailOk = setFieldError("email", EMAIL_RE.test(email) ? "" : "请输入有效的电子邮箱地址", fEmail);
+    const pwOk = setFieldError(
+      "pw",
+      pw.length >= 8 && pw.length <= 72 ? "" : "登录密码需为 8–72 位字符",
+      fPw
+    );
+    const pw2Ok = setFieldError(
+      "pw2",
+      pw2 && pw2 === pw ? "" : "两次输入的密码不一致",
+      fPw2
+    );
     const plateOk = setFieldError(
       "plate",
       PLATE_RE.test(plate) ? "" : "请输入有效的车牌号（5–12 位，如 京A88888）",
       plateCombo
     );
-    return emailOk && plateOk;
+    return emailOk && pwOk && pw2Ok && plateOk;
   }
 
   return setFieldError("agree", $("#f-agree").checked ? "" : "请先阅读并勾选同意《移动电子眼联盟加入协议》");
@@ -1017,6 +1062,8 @@ $("#join-top-back")?.addEventListener("click", () => {
   if (joinState.step > 1) showJoinStep(joinState.step - 1);
 });
 
+let stopResendCooldown = () => {};
+
 $("#join-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!validateJoinStep(joinState.step)) return;
@@ -1029,77 +1076,157 @@ $("#join-form")?.addEventListener("submit", async (e) => {
   const nextBtn = $("#join-next");
   const banner = $("#join-msg");
   nextBtn.disabled = true;
-  nextBtn.textContent = "正在生成会员编码…";
+  nextBtn.textContent = "正在提交并发送激活邮件…";
   banner.classList.add("is-hidden");
 
   try {
-    const data = await apiRequest("/api/members", {
+    const email = fEmail.value.trim().toLowerCase();
+    await apiRequest("/api/members", {
       method: "POST",
       body: JSON.stringify({
         displayName: normalizeName($("#f-name").value),
-        email: fEmail.value.trim(),
+        email,
+        password: fPw.value,
         plateNumber: normalizePlate(fPlate.value),
         avatarUrl: joinState.avatarUrl,
         agreementAccepted: true,
       }),
     });
 
-    const profile = {
-      memberCode: data.member.memberCode,
-      displayName: data.member.displayName,
-      avatarUrl: data.member.avatarUrl,
-      avatarSource: data.member.avatarSource,
-      agreementVersion: data.member.agreementVersion,
-    };
-
-    setMyCard(profile);
-    pushRecent(profile);
-    renderJoinSuccess(profile);
+    joinState.pendingEmail = email;
+    $("#join-flow").classList.add("is-hidden");
+    $("#join-done").classList.add("is-hidden");
+    $("#pending-email-text").textContent = email;
+    $("#pending-err").classList.add("is-hidden");
+    $("#pending-ok").classList.add("is-hidden");
+    $("#join-pending").classList.remove("is-hidden");
+    stopResendCooldown();
+    stopResendCooldown = startCooldown($("#resend-act-btn"), "重新发送激活邮件", 60);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
     banner.textContent = err.message;
     banner.classList.remove("is-hidden");
+  } finally {
     nextBtn.disabled = false;
     nextBtn.textContent = JOIN_META[3].next;
   }
 });
 
-function renderJoinSuccess(profile) {
+$("#resend-act-btn")?.addEventListener("click", async () => {
+  if (!joinState.pendingEmail) return;
+  const btn = $("#resend-act-btn");
+  const errEl = $("#pending-err");
+  const okEl = $("#pending-ok");
+  errEl.classList.add("is-hidden");
+  okEl.classList.add("is-hidden");
+  btn.disabled = true;
+  btn.textContent = "发送中…";
+
+  try {
+    await apiRequest("/api/auth/resend-activation", {
+      method: "POST",
+      body: JSON.stringify({ email: joinState.pendingEmail }),
+    });
+    okEl.textContent = "新的激活邮件已发出，请在 24 小时内点击邮件中的链接。";
+    okEl.classList.remove("is-hidden");
+    stopResendCooldown();
+    stopResendCooldown = startCooldown(btn, "重新发送激活邮件", 60);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("is-hidden");
+    btn.disabled = false;
+    btn.textContent = "重新发送激活邮件";
+  }
+});
+
+$("#pending-to-login-btn")?.addEventListener("click", () => {
+  if (joinState.pendingEmail) {
+    $("#login-email").value = joinState.pendingEmail;
+    $("#otp-email").value = joinState.pendingEmail;
+  }
+  switchView("profile");
+});
+
+$("#pending-restart-btn")?.addEventListener("click", () => {
+  resetJoinFlow();
+});
+
+async function handleActivationToken(token) {
+  switchView("join", false);
   $("#join-flow").classList.add("is-hidden");
+  $("#join-pending").classList.add("is-hidden");
   const done = $("#join-done");
   done.classList.remove("is-hidden");
   done.innerHTML = `
-    <div class="done-hero">
-      <div class="done-check" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>
+    <div class="g1-profile-hero">
+      <div class="mail-hero-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       </div>
-      <h3>欢迎加入移动电子眼联盟</h3>
-      <p>您的公开身份卡已生成并保存至「个人」主页</p>
-    </div>
-    ${renderMemberPassHtml(profile, "新加入成员")}
-    <div class="done-extra-actions">
-      <button type="button" class="btn btn-tonal" id="done-open-profile">进入个人主页</button>
-      <button type="button" class="btn btn-tonal" id="done-register-another">再注册一位</button>
+      <h3 class="g1-profile-name">正在激活您的联盟账号…</h3>
+      <p class="g1-profile-sub">正在核验 24 小时有效激活链接并生成专属 8 位会员编码</p>
     </div>
   `;
 
-  bindMemberPassActions(done, profile);
+  try {
+    const data = await apiRequest("/api/auth/activate", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
 
-  $("#done-open-profile")?.addEventListener("click", () => {
-    switchView("profile");
-  });
+    const member = data.member;
+    setAuthenticatedMember(member);
+    pushRecent(member);
 
-  $("#done-register-another")?.addEventListener("click", () => {
-    resetJoinFlow();
-  });
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+    done.innerHTML = `
+      <div class="done-hero">
+        <div class="done-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>
+        </div>
+        <h3>账号已激活，欢迎加入联盟</h3>
+        <p>您已自动登录，请妥善保存专属 8 位会员编码</p>
+      </div>
+      ${renderMemberPassHtml(member, "已激活成员")}
+      <div class="done-extra-actions">
+        <button type="button" class="btn btn-tonal" id="done-open-profile">进入个人主页</button>
+        <button type="button" class="btn btn-tonal" id="done-open-lookup">去公开查验页</button>
+      </div>
+    `;
+    bindMemberPassActions(done, member);
+    $("#done-open-profile")?.addEventListener("click", () => switchView("profile"));
+    $("#done-open-lookup")?.addEventListener("click", () => {
+      switchView("lookup");
+      performLookup(member.memberCode, "code");
+    });
+    window.history.replaceState(null, "", `${window.location.pathname}#join`);
+  } catch (err) {
+    done.innerHTML = `
+      <div class="empty-state-card">
+        <div class="empty-state-icon is-warn">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        </div>
+        <h3>账号激活未能完成</h3>
+        <p>${esc(err.message)}</p>
+        <div class="empty-state-actions">
+          <button type="button" class="btn btn-filled btn-sm" id="act-fail-rejoin">重新提交注册</button>
+          <button type="button" class="btn btn-tonal btn-sm" id="act-fail-login">前往登录页</button>
+        </div>
+      </div>
+    `;
+    $("#act-fail-rejoin")?.addEventListener("click", () => resetJoinFlow());
+    $("#act-fail-login")?.addEventListener("click", () => switchView("profile"));
+    window.history.replaceState(null, "", `${window.location.pathname}#join`);
+  }
 }
 
 function resetJoinFlow() {
+  stopResendCooldown();
+  joinState.pendingEmail = "";
   $("#f-name").value = "";
   $("#name-counter").textContent = "0/32";
   fEmail.value = "";
   emailAssists.classList.add("is-hidden");
+  fPw.value = "";
+  fPw2.value = "";
   fPlate.value = "";
   syncPlateProvinceBadge();
   $("#f-gh").value = "";
@@ -1117,252 +1244,297 @@ function resetJoinFlow() {
   switchAvatarMode("preset");
   renderPresetGrid();
 
+  $("#join-pending").classList.add("is-hidden");
   $("#join-done").classList.add("is-hidden");
   $("#join-done").innerHTML = "";
   $("#join-flow").classList.remove("is-hidden");
   showJoinStep(1);
 }
 
-/* ==================== VIEW 3: PERSONAL PAGE (GOOGLE ONE iOS) ==================== */
+/* ==================== VIEW 3: PERSONAL PAGE (AUTH) ==================== */
 function renderProfileView() {
-  const card = getMyCard();
-  const hasWrap = $("#profile-has-card");
-  const noWrap = $("#profile-no-card");
-  const rowPublic = $("#row-view-public");
-  const rowForget = $("#row-forget-card");
-  const bindTitle = $("#row-bind-title");
-  const bindDesc = $("#row-bind-desc");
+  const loggedInWrap = $("#profile-logged-in");
+  const loggedOutWrap = $("#profile-logged-out");
+  const authActionsWrap = $("#profile-auth-actions");
 
-  if (!hasWrap || !noWrap) return;
+  if (!loggedInWrap || !loggedOutWrap) return;
 
-  if (card) {
-    noWrap.classList.add("is-hidden");
-    hasWrap.classList.remove("is-hidden");
-    rowPublic?.classList.remove("is-hidden");
-    rowForget?.classList.remove("is-hidden");
-    if (bindTitle) bindTitle.textContent = "切换本机保存的名片";
-    if (bindDesc) bindDesc.textContent = `当前已绑定 ${card.memberCode}，可随时更换`;
+  if (currentAuthMember) {
+    loggedOutWrap.classList.add("is-hidden");
+    loggedInWrap.classList.remove("is-hidden");
+    authActionsWrap?.classList.remove("is-hidden");
 
-    $("#prof-avatar").src = card.avatarUrl || FALLBACK_AVATAR;
-    $("#prof-name").textContent = card.displayName;
-    $("#prof-code").textContent = card.memberCode;
-    attachAvatarFallback(hasWrap);
+    $("#prof-avatar").src = currentAuthMember.avatarUrl || FALLBACK_AVATAR;
+    $("#prof-name").textContent = currentAuthMember.displayName;
+    $("#prof-code").textContent = currentAuthMember.memberCode;
+    $("#prof-email").textContent = currentAuthMember.email || "—";
+    $("#prof-plate").textContent = currentAuthMember.plateNumber || "—";
+    attachAvatarFallback(loggedInWrap);
   } else {
-    hasWrap.classList.add("is-hidden");
-    noWrap.classList.remove("is-hidden");
-    rowPublic?.classList.add("is-hidden");
-    rowForget?.classList.add("is-hidden");
-    if (bindTitle) bindTitle.textContent = "导入已有会员名片";
-    if (bindDesc) bindDesc.textContent = "输入 8 位编码或车牌号保存至本机";
+    loggedInWrap.classList.add("is-hidden");
+    authActionsWrap?.classList.add("is-hidden");
+    loggedOutWrap.classList.remove("is-hidden");
   }
 }
 
+/* Login tab switching */
+function switchLoginTab(mode) {
+  const isPw = mode === "pw";
+  $("#login-tab-pw").classList.toggle("is-active", isPw);
+  $("#login-tab-pw").setAttribute("aria-selected", String(isPw));
+  $("#login-tab-otp").classList.toggle("is-active", !isPw);
+  $("#login-tab-otp").setAttribute("aria-selected", String(!isPw));
+  $("#login-pw-form").classList.toggle("is-hidden", !isPw);
+  $("#login-otp-form").classList.toggle("is-hidden", isPw);
+  $("#login-pw-err").classList.add("is-hidden");
+  $("#login-otp-err").classList.add("is-hidden");
+  $("#login-otp-ok").classList.add("is-hidden");
+
+  // Sync typed email convenience across tabs
+  if (isPw && $("#otp-email").value && !$("#login-email").value) {
+    $("#login-email").value = $("#otp-email").value;
+  } else if (!isPw && $("#login-email").value && !$("#otp-email").value) {
+    $("#otp-email").value = $("#login-email").value;
+  }
+}
+
+$("#login-tab-pw")?.addEventListener("click", () => switchLoginTab("pw"));
+$("#login-tab-otp")?.addEventListener("click", () => switchLoginTab("otp"));
+
+/* Password Login */
+$("#login-pw-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errEl = $("#login-pw-err");
+  const btn = $("#login-pw-btn");
+  const email = $("#login-email").value.trim().toLowerCase();
+  const password = $("#login-pw").value;
+  errEl.classList.add("is-hidden");
+  $("#profile-cancel-ok")?.classList.add("is-hidden");
+
+  if (!EMAIL_RE.test(email)) {
+    errEl.textContent = "请输入有效的电子邮箱地址";
+    errEl.classList.remove("is-hidden");
+    $("#login-email").focus();
+    return;
+  }
+  if (!password) {
+    errEl.textContent = "请输入登录密码";
+    errEl.classList.remove("is-hidden");
+    $("#login-pw").focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "正在登录…";
+
+  try {
+    const data = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    $("#login-pw").value = "";
+    setAuthenticatedMember(data.member);
+    showToast(`欢迎回来，${data.member.displayName}`);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("is-hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "登录";
+  }
+});
+
+/* Email OTP Send & Login */
+let stopOtpCooldown = () => {};
+
+$("#send-otp-btn")?.addEventListener("click", async () => {
+  const email = $("#otp-email").value.trim().toLowerCase();
+  const errEl = $("#login-otp-err");
+  const okEl = $("#login-otp-ok");
+  const btn = $("#send-otp-btn");
+
+  errEl.classList.add("is-hidden");
+  okEl.classList.add("is-hidden");
+
+  if (!EMAIL_RE.test(email)) {
+    errEl.textContent = "请先输入已激活的电子邮箱地址";
+    errEl.classList.remove("is-hidden");
+    $("#otp-email").focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "发送中…";
+
+  try {
+    await apiRequest("/api/auth/send-code", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    okEl.textContent = `6 位验证码已发送至 ${email}（10 分钟内有效）`;
+    okEl.classList.remove("is-hidden");
+    stopOtpCooldown();
+    stopOtpCooldown = startCooldown(btn, "发送验证码", 60);
+    $("#otp-code").focus();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("is-hidden");
+    btn.disabled = false;
+    btn.textContent = "发送验证码";
+  }
+});
+
+$("#otp-code")?.addEventListener("input", () => {
+  $("#otp-code").value = $("#otp-code").value.replace(/\D/g, "").slice(0, 6);
+});
+
+$("#login-otp-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("#otp-email").value.trim().toLowerCase();
+  const code = $("#otp-code").value.trim();
+  const errEl = $("#login-otp-err");
+  const okEl = $("#login-otp-ok");
+  const btn = $("#login-otp-btn");
+
+  errEl.classList.add("is-hidden");
+  okEl.classList.add("is-hidden");
+  $("#profile-cancel-ok")?.classList.add("is-hidden");
+
+  if (!EMAIL_RE.test(email)) {
+    errEl.textContent = "请输入有效的电子邮箱地址";
+    errEl.classList.remove("is-hidden");
+    $("#otp-email").focus();
+    return;
+  }
+  if (!OTP_RE.test(code)) {
+    errEl.textContent = "请输入 6 位数字验证码";
+    errEl.classList.remove("is-hidden");
+    $("#otp-code").focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "验证登录中…";
+
+  try {
+    const data = await apiRequest("/api/auth/login-code", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
+    $("#otp-code").value = "";
+    setAuthenticatedMember(data.member);
+    showToast(`欢迎回来，${data.member.displayName}`);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("is-hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "验证并登录";
+  }
+});
+
+/* Logged-in Profile Quick Actions */
 $("#prof-copy-code-pill")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) copyText(card.memberCode, "会员编码已复制");
+  if (currentAuthMember) copyText(currentAuthMember.memberCode, "会员编码已复制");
 });
 
 $("#prof-act-public")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) {
+  if (currentAuthMember) {
     switchView("lookup");
-    performLookup(card.memberCode, "code");
+    performLookup(currentAuthMember.memberCode, "code");
   }
 });
 
 $("#prof-act-link")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) {
-    copyText(`${window.location.origin}/?code=${encodeURIComponent(card.memberCode)}`, "查询直达链接已复制");
+  if (currentAuthMember) {
+    copyText(
+      `${window.location.origin}/?code=${encodeURIComponent(currentAuthMember.memberCode)}`,
+      "查询直达链接已复制"
+    );
   }
 });
 
 $("#prof-act-share")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) shareProfile(card);
+  if (currentAuthMember) shareProfile(currentAuthMember);
 });
 
 $("#row-view-public")?.addEventListener("click", () => {
-  const card = getMyCard();
-  if (card) {
+  if (currentAuthMember) {
     switchView("lookup");
-    performLookup(card.memberCode, "code");
+    performLookup(currentAuthMember.memberCode, "code");
   }
 });
 
 $("#row-privacy")?.addEventListener("click", () => $("#privacy-dlg")?.showModal());
 $("#row-agreement")?.addEventListener("click", () => $("#agreement-dlg")?.showModal());
 
-$("#row-forget-card")?.addEventListener("click", () => {
-  storage.remove("meea_my_card");
-  renderMyCardBanner();
-  renderProfileView();
-  showToast("已移除本机名片（不影响云端档案）");
-});
-
-/* Bind / Import Existing Member by Code or Plate */
-let bindComposing = false;
-
-function openBindSheet() {
-  const dlg = $("#bind-dlg");
-  $("#bind-code-input").value = "";
-  $("#bind-err").textContent = "";
-  $("#bind-code-input").classList.remove("is-bad");
-  dlg?.showModal();
-  $("#bind-code-input")?.focus();
-}
-
-$("#open-bind-btn")?.addEventListener("click", openBindSheet);
-$("#row-bind-code")?.addEventListener("click", openBindSheet);
-$("#bind-close-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
-$("#bind-cancel-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
-
-$("#bind-code-input")?.addEventListener("compositionstart", () => {
-  bindComposing = true;
-});
-
-$("#bind-code-input")?.addEventListener("compositionend", () => {
-  bindComposing = false;
-  $("#bind-code-input").value = cleanLookupQuery($("#bind-code-input").value);
-});
-
-$("#bind-code-input")?.addEventListener("input", (e) => {
-  if (!e.isComposing && !bindComposing) {
-    $("#bind-code-input").value = cleanLookupQuery($("#bind-code-input").value);
-  }
-  $("#bind-err").textContent = "";
-  $("#bind-code-input").classList.remove("is-bad");
-});
-
-$("#bind-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const input = $("#bind-code-input");
-  const errEl = $("#bind-err");
-  const submitBtn = $("#bind-submit-btn");
-  const query = cleanLookupQuery(input.value);
-  input.value = query;
-
-  const isPlate = hasPlateChars(query);
-  const valid = isPlate ? PLATE_RE.test(query) : CODE_RE.test(query) || PLATE_RE.test(query);
-  if (!valid) {
-    errEl.textContent = "请输入正确的 8 位会员编码或车牌号（如 京A88888）";
-    input.classList.add("is-bad");
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = "正在查验…";
-  errEl.textContent = "";
-
+$("#row-logout")?.addEventListener("click", async () => {
   try {
-    const mode = isPlate ? "plate" : "auto";
-    const data = await apiRequest(
-      `/api/public/lookup?q=${encodeURIComponent(query)}&type=${encodeURIComponent(mode)}`
-    );
-    setMyCard(data.profile);
-    pushRecent(data.profile);
-    $("#bind-dlg")?.close();
-    showToast(`已保存 ${data.profile.displayName} (${data.profile.memberCode}) 的名片`);
-  } catch (err) {
-    errEl.textContent =
-      err.status === 404
-        ? isPlate
-          ? "未找到该车牌号关联的联盟会员"
-          : "未找到该会员编码对应的公开档案"
-        : err.message;
-    input.classList.add("is-bad");
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "查找并保存";
+    await apiRequest("/api/auth/logout", { method: "POST" });
+  } catch {
+    // Clear local state regardless
   }
+  setAuthenticatedMember(null);
+  showToast("已退出登录");
 });
 
-/* Cancel Membership Sheet (Email-Only Verification) */
-function openCancelSheet() {
-  const dlg = $("#cancel-dlg");
-  const card = getMyCard();
-  $("#c-code").value = card ? card.memberCode : "";
-  $("#c-cred").value = "";
-  $("#cancel-msg").classList.add("is-hidden");
-  $("#cancel-confirm-err").classList.add("is-hidden");
-  $("#cancel-step-form").classList.remove("is-hidden");
-  $("#cancel-step-confirm").classList.add("is-hidden");
-  $("#profile-cancel-ok")?.classList.add("is-hidden");
-  dlg?.showModal();
-  if (card) {
-    $("#c-cred")?.focus();
-  } else {
-    $("#c-code")?.focus();
+/* Cancel Membership Sheet (Authenticated Owner + Password or Legacy Email) */
+$("#row-cancel-member")?.addEventListener("click", () => {
+  if (!currentAuthMember) return;
+  const hasPw = currentAuthMember.hasPassword !== false;
+  const label = $('label[for="c-pw"]');
+  const input = $("#c-pw");
+  if (label) label.textContent = hasPw ? "请输入登录密码确认" : "请输入注册电子邮箱确认";
+  if (input) {
+    input.type = hasPw ? "password" : "email";
+    input.placeholder = hasPw ? "输入您的登录密码" : "输入注册时填写的电子邮箱";
+    input.value = "";
   }
-}
+  $("#dlg-code").textContent = currentAuthMember.memberCode;
+  $("#cancel-confirm-err").classList.add("is-hidden");
+  $("#cancel-dlg")?.showModal();
+  input?.focus();
+});
 
-$("#row-cancel-member")?.addEventListener("click", openCancelSheet);
 $("#cancel-close-btn")?.addEventListener("click", () => $("#cancel-dlg")?.close());
 $("#cancel-abort-btn")?.addEventListener("click", () => $("#cancel-dlg")?.close());
 
-$("#c-code")?.addEventListener("input", () => {
-  $("#c-code").value = cleanCode($("#c-code").value);
-});
-
-$("#cancel-next-btn")?.addEventListener("click", () => {
-  const errBanner = $("#cancel-msg");
-  errBanner.classList.add("is-hidden");
-
-  const code = cleanCode($("#c-code").value);
-  const email = $("#c-cred").value.trim().toLowerCase();
-  $("#c-code").value = code;
-
-  if (!CODE_RE.test(code)) {
-    errBanner.textContent = "请输入正确的 8 位大写字母与数字会员编码";
-    errBanner.classList.remove("is-hidden");
-    $("#c-code").focus();
-    return;
-  }
-
-  if (!EMAIL_RE.test(email)) {
-    errBanner.textContent = "请输入注册时填写的有效电子邮箱（不支持仅凭车牌注销）";
-    errBanner.classList.remove("is-hidden");
-    $("#c-cred").focus();
-    return;
-  }
-
-  $("#dlg-code").textContent = code;
-  $("#cancel-confirm-err").classList.add("is-hidden");
-  $("#cancel-step-form").classList.add("is-hidden");
-  $("#cancel-step-confirm").classList.remove("is-hidden");
-});
-
-$("#cancel-back-btn")?.addEventListener("click", () => {
-  $("#cancel-step-confirm").classList.add("is-hidden");
-  $("#cancel-step-form").classList.remove("is-hidden");
-});
-
 $("#cancel-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const code = cleanCode($("#c-code").value);
-  const email = $("#c-cred").value.trim().toLowerCase();
+  if (!currentAuthMember) return;
+
+  const code = currentAuthMember.memberCode;
+  const hasPw = currentAuthMember.hasPassword !== false;
+  const val = $("#c-pw").value;
   const confirmErr = $("#cancel-confirm-err");
   const submitBtn = $("#cancel-submit-btn");
 
   confirmErr.classList.add("is-hidden");
+  if (!val) {
+    confirmErr.textContent = hasPw ? "请输入登录密码以确认永久注销" : "请输入注册电子邮箱以确认永久注销";
+    confirmErr.classList.remove("is-hidden");
+    $("#c-pw").focus();
+    return;
+  }
+
   submitBtn.disabled = true;
   submitBtn.textContent = "正在注销…";
 
   try {
     await apiRequest(`/api/members/${encodeURIComponent(code)}`, {
       method: "DELETE",
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(hasPw ? { password: val } : { email: val.trim() }),
     });
 
     removeRecent(code);
-    clearMyCardIfMatch(code);
-
     if (cleanCode(codeInput.value) === code) {
       lookupResult.innerHTML = "";
       lookupIntro?.classList.remove("is-hidden");
     }
 
     $("#cancel-dlg")?.close();
+    setAuthenticatedMember(null);
+
     const okBanner = $("#profile-cancel-ok");
     if (okBanner) {
       okBanner.textContent = `会员 ${code} 已永久注销，公开查询入口已即刻失效。`;
@@ -1387,13 +1559,17 @@ syncLookupUi("");
 renderMyCardBanner();
 renderRecentList();
 renderProfileView();
+fetchAuthSession();
 
 const urlParams = new URLSearchParams(window.location.search);
+const activateToken = String(urlParams.get("activate") || "").trim();
 const initialCode = cleanCode(urlParams.get("code"));
 const initialPlate = normalizePlate(urlParams.get("plate"));
 const initialHash = window.location.hash.slice(1);
 
-if (initialPlate) {
+if (activateToken) {
+  handleActivationToken(activateToken);
+} else if (initialPlate) {
   switchView("lookup", false);
   performLookup(initialPlate, "plate");
 } else if (initialCode) {

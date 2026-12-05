@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F4F7FC" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>移动电子眼联盟 · Meea</title>
-  <meta name="description" content="移动电子眼联盟（Meea）会员应用：公开会员档案查验、三步加入联盟与个人名片管理。" />
+  <meta name="description" content="移动电子眼联盟（Meea）会员系统：支持会员编码与车牌号公开查验、邮箱链接 24 小时激活注册，以及密码/邮箱验证码登录。" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +36,7 @@
     </header>
 
     <div class="app-body">
-      <!-- Desktop Navigation Drawer (Google One Web / M3 style) -->
+      <!-- Desktop Navigation Drawer -->
       <aside class="nav-drawer" aria-label="主导航">
         <button type="button" class="drawer-fab" id="drawer-join-fab" data-tab="join">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -64,7 +64,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
               <span>公开与安全边界</span>
             </div>
-            <p>支持通过 8 位编码或车牌号查验会员编码、会员名与头像；电子邮箱严格保密，注销仅核验邮箱。</p>
+            <p>支持通过 8 位编码或车牌号查验公开名片；电子邮箱严格保密，需通过邮箱链接激活并经登录认证管理账号。</p>
           </div>
         </div>
       </aside>
@@ -144,8 +144,8 @@
 
             <div id="lookup-result" class="result-area" aria-live="polite"></div>
 
-            <!-- My Saved Card Shortcut -->
-            <section class="saved-banner is-hidden" id="my-card-banner" aria-label="本机会员卡">
+            <!-- Logged-in User's Own Card Shortcut -->
+            <section class="saved-banner is-hidden" id="my-card-banner" aria-label="我的会员名片">
               <div class="saved-banner-info">
                 <div class="g1-ring g1-ring-sm">
                   <div class="g1-ring-inner">
@@ -153,7 +153,7 @@
                   </div>
                 </div>
                 <div>
-                  <span class="saved-kicker">我的会员名片</span>
+                  <span class="saved-kicker">已登录 · 我的会员名片</span>
                   <strong id="my-card-name">—</strong>
                 </div>
               </div>
@@ -172,15 +172,15 @@
               <ul class="recent-chips" id="recent-list"></ul>
             </section>
 
-            <!-- Clean Feature Cards -->
+            <!-- Feature Cards -->
             <section class="intro-cards" id="lookup-intro">
               <article class="intro-tile">
                 <span class="tile-icon tile-blue" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
                 </span>
                 <div>
-                  <h3>最小化公开</h3>
-                  <p>仅返回协议约定公开的头像、会员名与编码，严格隔离隐私信息。</p>
+                  <h3>邮箱验证激活</h3>
+                  <p>注册需设置密码并在 24 小时内通过邮箱链接激活，账号更安全。</p>
                 </div>
               </article>
               <article class="intro-tile">
@@ -188,17 +188,16 @@
                   <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 </span>
                 <div>
-                  <h3>链接一键直达</h3>
-                  <p>每张公开名片均可分享直达链接，随时跨端查验成员身份。</p>
+                  <h3>编码与车牌双查</h3>
+                  <p>支持通过 8 位编码或车牌号查验公开档案，电子邮箱严格保密。</p>
                 </div>
               </article>
             </section>
           </section>
 
-          <!-- ==================== VIEW 2: JOIN ALLIANCE (GOOGLE ONE iOS STYLE) ==================== -->
+          <!-- ==================== VIEW 2: JOIN ALLIANCE ==================== -->
           <section class="view is-hidden" id="view-join" data-view="join" aria-label="加入联盟">
             <div id="join-flow">
-              <!-- Slim Google One iOS Progress Header -->
               <div class="g1-flow-header">
                 <div class="g1-flow-top">
                   <button type="button" class="icon-circle-btn is-hidden" id="join-top-back" aria-label="返回上一步">
@@ -219,7 +218,6 @@
               <form id="join-form" novalidate>
                 <!-- STEP 1: PUBLIC IDENTITY -->
                 <div class="step-panel" data-panel="1">
-                  <!-- Google One Avatar Spotlight -->
                   <div class="g1-spotlight-card">
                     <div class="g1-ring g1-ring-lg">
                       <div class="g1-ring-inner">
@@ -228,11 +226,10 @@
                     </div>
                     <div class="g1-spotlight-text">
                       <strong class="g1-spotlight-name" id="pv-name">你的会员名</strong>
-                      <span class="g1-spotlight-tag">公开名片 · 8 位编码将在第 3 步生成</span>
+                      <span class="g1-spotlight-tag">公开名片 · 邮箱激活后生成 8 位编码</span>
                     </div>
                   </div>
 
-                  <!-- Grouped iOS Section: Name & Avatar -->
                   <div class="ios-group-card">
                     <div class="ios-group-block">
                       <div class="field-head">
@@ -264,7 +261,6 @@
                         </div>
                       </div>
 
-                      <!-- DiceBear Presets -->
                       <div id="box-preset" class="avatar-panel">
                         <div class="style-pills" id="style-pills" role="group" aria-label="头像风格筛选">
                           <button type="button" class="filter-chip is-active" data-style="all">全部</button>
@@ -287,7 +283,6 @@
                         </div>
                       </div>
 
-                      <!-- GitHub Avatar -->
                       <div id="box-github" class="avatar-panel is-hidden">
                         <div class="gh-input-row">
                           <span class="gh-prefix" aria-hidden="true">@</span>
@@ -314,15 +309,15 @@
                   </div>
                 </div>
 
-                <!-- STEP 2: PRIVATE VERIFICATION -->
+                <!-- STEP 2: ACCOUNT, PASSWORD & PLATE -->
                 <div class="step-panel is-hidden" data-panel="2">
                   <div class="g1-reassure-pill">
                     <span class="reassure-icon" aria-hidden="true">
                       <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
                     </span>
                     <div>
-                      <strong>电子邮箱严格保密 · 注销时仅凭邮箱核验</strong>
-                      <p>邮箱绝对不公开；车牌号支持在公开查询页反查您的 8 位会员编码。</p>
+                      <strong>需邮箱激活 · 密码加密存储于 Pigeon</strong>
+                      <p>提交后将发送 24 小时内有效的激活链接，激活后可通过密码或邮箱验证码登录。</p>
                     </div>
                   </div>
 
@@ -330,7 +325,7 @@
                     <div class="ios-group-block">
                       <div class="field-head">
                         <label for="f-email" class="field-label">电子邮箱</label>
-                        <span class="badge-chip badge-green">严格保密</span>
+                        <span class="badge-chip badge-green">严格保密 · 需激活</span>
                       </div>
                       <input
                         id="f-email"
@@ -346,8 +341,41 @@
                         <button type="button" data-domain="@gmail.com">@gmail.com</button>
                         <button type="button" data-domain="@outlook.com">@outlook.com</button>
                       </div>
-                      <p class="field-helper">用于注册去重及注销会员时本人核验，永不对外返回。</p>
                       <p class="field-error" data-err="email" aria-live="polite"></p>
+                    </div>
+
+                    <div class="ios-divider"></div>
+
+                    <div class="ios-group-block">
+                      <div class="field-head">
+                        <label for="f-pw" class="field-label">设置登录密码</label>
+                        <span class="badge-chip badge-private">8–72 位</span>
+                      </div>
+                      <div class="input-wrap">
+                        <input
+                          id="f-pw"
+                          class="m-input m-input-clean"
+                          type="password"
+                          maxlength="72"
+                          autocomplete="new-password"
+                          placeholder="至少 8 位字母、数字或符号"
+                        />
+                        <button type="button" class="input-eye-btn" data-toggle-pw="f-pw" aria-label="显示或隐藏密码">
+                          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                      </div>
+                      <p class="field-error" data-err="pw" aria-live="polite"></p>
+
+                      <label for="f-pw2" class="field-label field-label-gap">确认密码</label>
+                      <input
+                        id="f-pw2"
+                        class="m-input m-input-clean"
+                        type="password"
+                        maxlength="72"
+                        autocomplete="new-password"
+                        placeholder="再次输入登录密码"
+                      />
+                      <p class="field-error" data-err="pw2" aria-live="polite"></p>
                     </div>
 
                     <div class="ios-divider"></div>
@@ -372,7 +400,7 @@
                           placeholder="如 京A88888 或先选左侧省份"
                         />
                       </div>
-                      <p class="field-helper">支持普通蓝牌及新能源绿牌（5–12 位），可用于公开反查您的会员编码。</p>
+                      <p class="field-helper">支持普通蓝牌及新能源绿牌（5–12 位），可用于公开反查会员编码。</p>
                       <p class="field-error" data-err="plate" aria-live="polite"></p>
                     </div>
                   </div>
@@ -380,7 +408,6 @@
 
                 <!-- STEP 3: REVIEW & AGREEMENT -->
                 <div class="step-panel is-hidden" data-panel="3">
-                  <!-- Mini Spotlight Confirm -->
                   <div class="g1-confirm-hero">
                     <div class="g1-ring g1-ring-md">
                       <div class="g1-ring-inner">
@@ -390,17 +417,24 @@
                     <div class="g1-confirm-meta">
                       <span class="badge-chip badge-public">即将公开</span>
                       <strong id="sm-name">—</strong>
-                      <span class="g1-confirm-sub">提交后将为您生成唯一 8 位 36 进制编码</span>
+                      <span class="g1-confirm-sub">点击邮箱中的激活链接后即刻生成 8 位编码</span>
                     </div>
                     <button type="button" class="text-btn" data-jump="1">修改</button>
                   </div>
 
-                  <!-- iOS Grouped Review List -->
                   <div class="ios-group-card ios-list-card">
                     <div class="ios-list-row">
                       <div class="ios-row-main">
-                        <span class="ios-row-label">电子邮箱 <em class="badge-chip badge-green">严格保密</em></span>
+                        <span class="ios-row-label">电子邮箱 <em class="badge-chip badge-green">严格保密 · 需激活</em></span>
                         <strong class="ios-row-value" id="sm-email">—</strong>
+                      </div>
+                      <button type="button" class="text-btn" data-jump="2">修改</button>
+                    </div>
+
+                    <div class="ios-list-row">
+                      <div class="ios-row-main">
+                        <span class="ios-row-label">登录密码 <em class="badge-chip badge-private">加盐哈希存储</em></span>
+                        <strong class="ios-row-value">已设置（••••••••）</strong>
                       </div>
                       <button type="button" class="text-btn" data-jump="2">修改</button>
                     </div>
@@ -419,18 +453,17 @@
                       </span>
                       <span class="ios-row-main">
                         <strong class="ios-row-title">《移动电子眼联盟加入协议》</strong>
-                        <span class="ios-row-desc">版本 2026-v2 · 点击阅读完整条款</span>
+                        <span class="ios-row-desc">版本 2026-v3 · 点击阅读完整条款</span>
                       </span>
                       <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                     </button>
                   </div>
 
-                  <!-- Consent Switch Card -->
                   <label class="g1-consent-row" id="agree-card" for="f-agree">
                     <input type="checkbox" id="f-agree" />
                     <div>
                       <strong>我已阅读并同意加入协议</strong>
-                      <span>同意公开会员名、会员编码与公开头像，并允许通过车牌反查编码；知悉邮箱严格保密且仅用于注销核验。</span>
+                      <span>同意公开会员名、会员编码与公开头像，并允许通过车牌反查编码；知悉需在 24 小时内通过邮箱链接激活。</span>
                     </div>
                   </label>
                   <p class="field-error" data-err="agree" aria-live="polite"></p>
@@ -445,14 +478,34 @@
               </form>
             </div>
 
-            <!-- Success Screen -->
+            <!-- Pending Activation Screen -->
+            <div id="join-pending" class="is-hidden" aria-live="polite">
+              <div class="g1-profile-hero">
+                <div class="mail-hero-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+                </div>
+                <h3 class="g1-profile-name">查收邮箱激活链接</h3>
+                <p class="g1-profile-sub">
+                  已向 <strong id="pending-email-text">—</strong> 发送激活邮件，请在 <strong>24 小时内</strong>点击邮件中的链接完成激活。
+                </p>
+                <div class="pending-actions-stack">
+                  <button type="button" class="btn btn-tonal btn-block" id="resend-act-btn">重新发送激活邮件</button>
+                  <button type="button" class="btn btn-filled btn-block" id="pending-to-login-btn">激活后去登录</button>
+                  <button type="button" class="text-btn" id="pending-restart-btn">更换邮箱重新填写</button>
+                </div>
+                <p class="form-banner-error is-hidden" id="pending-err" role="alert"></p>
+                <p class="form-banner-success is-hidden" id="pending-ok" role="status"></p>
+              </div>
+            </div>
+
+            <!-- Activation Callback / Success Screen -->
             <div id="join-done" class="is-hidden" aria-live="polite"></div>
           </section>
 
-          <!-- ==================== VIEW 3: PERSONAL PAGE (GOOGLE ONE iOS STYLE) ==================== -->
+          <!-- ==================== VIEW 3: PERSONAL PAGE (AUTH REQUIRED) ==================== -->
           <section class="view is-hidden" id="view-profile" data-view="profile" aria-label="个人">
-            <!-- State A: Signed-in / Local Card Saved -->
-            <div id="profile-has-card" class="is-hidden">
+            <!-- State A: Authenticated Owner -->
+            <div id="profile-logged-in" class="is-hidden">
               <div class="g1-profile-hero">
                 <div class="g1-ring g1-ring-xl">
                   <div class="g1-ring-inner">
@@ -461,14 +514,13 @@
                 </div>
                 <h2 class="g1-profile-name" id="prof-name">—</h2>
                 <div class="g1-profile-badges">
-                  <span class="badge-chip badge-green">✓ 联盟认证成员</span>
+                  <span class="badge-chip badge-green">✓ 邮箱已激活</span>
                   <button type="button" class="g1-code-pill mono" id="prof-copy-code-pill" title="点击复制会员编码">
                     <span id="prof-code">--------</span>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </button>
                 </div>
 
-                <!-- Google One Quick Action Circles -->
                 <div class="g1-quick-actions">
                   <button type="button" class="g1-qa-btn" id="prof-act-public">
                     <span class="g1-qa-circle"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg></span>
@@ -484,57 +536,116 @@
                   </button>
                 </div>
               </div>
+
+              <div class="ios-section-label">我的档案</div>
+              <div class="ios-group-card ios-list-card">
+                <div class="ios-list-row">
+                  <span class="ios-row-icon icon-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+                  </span>
+                  <div class="ios-row-main">
+                    <span class="ios-row-label">注册电子邮箱 <em class="badge-chip badge-green">已验证 · 保密</em></span>
+                    <strong class="ios-row-value" id="prof-email">—</strong>
+                  </div>
+                </div>
+
+                <div class="ios-list-row">
+                  <span class="ios-row-icon icon-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h10"/></svg>
+                  </span>
+                  <div class="ios-row-main">
+                    <span class="ios-row-label">绑定车牌号 <em class="badge-chip badge-public">支持反查编码</em></span>
+                    <strong class="ios-row-value mono-soft" id="prof-plate">—</strong>
+                  </div>
+                </div>
+
+                <button type="button" class="ios-list-row ios-row-tap" id="row-view-public">
+                  <span class="ios-row-icon icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h3"/></svg>
+                  </span>
+                  <span class="ios-row-main">
+                    <strong class="ios-row-title">查看公开身份卡</strong>
+                    <span class="ios-row-desc">以访客视角查看公开展示的编码、昵称与头像</span>
+                  </span>
+                  <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+              </div>
             </div>
 
-            <!-- State B: No Local Card Bound Yet -->
-            <div id="profile-no-card">
-              <div class="g1-profile-hero g1-profile-empty">
-                <div class="g1-ring g1-ring-xl">
+            <!-- State B: Unauthenticated Login Gate -->
+            <div id="profile-logged-out">
+              <div class="g1-profile-hero g1-login-hero">
+                <div class="g1-ring g1-ring-lg">
                   <div class="g1-ring-inner">
                     <img src="/favicon.svg" alt="Meea 联盟标志" />
                   </div>
                 </div>
-                <h2 class="g1-profile-name">我的 Meea 空间</h2>
-                <p class="g1-profile-sub">加入移动电子眼联盟，或导入已有编码/车牌至本机名片</p>
-                <div class="g1-empty-cta-row">
-                  <button type="button" class="btn btn-filled" data-tab="join">立即加入联盟</button>
-                  <button type="button" class="btn btn-tonal" id="open-bind-btn">导入名片</button>
+                <h2 class="g1-profile-name">登录我的 Meea 空间</h2>
+                <p class="g1-profile-sub">不支持按编号直接导入；请使用已激活的邮箱登录管理名片</p>
+
+                <div class="segmented-control login-tabs" role="tablist" aria-label="登录方式">
+                  <button type="button" class="is-active" id="login-tab-pw" role="tab" aria-selected="true">密码登录</button>
+                  <button type="button" id="login-tab-otp" role="tab" aria-selected="false">邮箱验证码</button>
                 </div>
+              </div>
+
+              <!-- Login Mode 1: Email + Password -->
+              <form id="login-pw-form" class="ios-group-card login-card" novalidate>
+                <div class="ios-group-block">
+                  <label for="login-email" class="field-label">电子邮箱</label>
+                  <input id="login-email" class="m-input m-input-clean" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />
+
+                  <label for="login-pw" class="field-label field-label-gap">登录密码</label>
+                  <div class="input-wrap">
+                    <input id="login-pw" class="m-input m-input-clean" type="password" autocomplete="current-password" placeholder="输入您的登录密码" />
+                    <button type="button" class="input-eye-btn" data-toggle-pw="login-pw" aria-label="显示或隐藏密码">
+                      <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+
+                  <p class="form-banner-error is-hidden" id="login-pw-err" role="alert"></p>
+                  <div class="login-btn-wrap">
+                    <button type="submit" class="btn btn-filled btn-block" id="login-pw-btn">登录</button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- Login Mode 2: Email + 6-digit OTP -->
+              <form id="login-otp-form" class="ios-group-card login-card is-hidden" novalidate>
+                <div class="ios-group-block">
+                  <label for="otp-email" class="field-label">已激活的电子邮箱</label>
+                  <input id="otp-email" class="m-input m-input-clean" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />
+
+                  <label for="otp-code" class="field-label field-label-gap">6 位邮箱验证码</label>
+                  <div class="otp-row">
+                    <input id="otp-code" class="m-input m-input-clean mono" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字" />
+                    <button type="button" class="btn btn-tonal otp-send-btn" id="send-otp-btn">发送验证码</button>
+                  </div>
+
+                  <p class="form-banner-error is-hidden" id="login-otp-err" role="alert"></p>
+                  <p class="form-banner-success is-hidden" id="login-otp-ok" role="status"></p>
+                  <div class="login-btn-wrap">
+                    <button type="submit" class="btn btn-filled btn-block" id="login-otp-btn">验证并登录</button>
+                  </div>
+                </div>
+              </form>
+
+              <div class="login-footer-cta">
+                <span>还没有加入移动电子眼联盟？</span>
+                <button type="button" class="text-btn" data-tab="join">立即注册并激活</button>
               </div>
             </div>
 
-            <!-- iOS Grouped Section 1: Profile & Privacy -->
-            <div class="ios-section-label">档案与隐私</div>
+            <!-- Shared Policy Rows -->
+            <div class="ios-section-label">协议与隐私</div>
             <div class="ios-group-card ios-list-card">
-              <button type="button" class="ios-list-row ios-row-tap is-hidden" id="row-view-public">
-                <span class="ios-row-icon icon-blue" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h3"/></svg>
-                </span>
-                <span class="ios-row-main">
-                  <strong class="ios-row-title">查看公开身份卡</strong>
-                  <span class="ios-row-desc">以访客视角查验当前展示的公开字段</span>
-                </span>
-                <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              </button>
-
-              <button type="button" class="ios-list-row ios-row-tap" id="row-bind-code">
-                <span class="ios-row-icon icon-indigo" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                </span>
-                <span class="ios-row-main">
-                  <strong class="ios-row-title" id="row-bind-title">导入已有会员名片</strong>
-                  <span class="ios-row-desc" id="row-bind-desc">输入 8 位编码或车牌号保存至本机</span>
-                </span>
-                <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              </button>
-
               <button type="button" class="ios-list-row ios-row-tap" id="row-privacy">
                 <span class="ios-row-icon icon-green" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
                 </span>
                 <span class="ios-row-main">
                   <strong class="ios-row-title">隐私与公开范围说明</strong>
-                  <span class="ios-row-desc">支持编码/车牌查档案，电子邮箱严格保密</span>
+                  <span class="ios-row-desc">支持编码/车牌查公开档案，电子邮箱严格保密</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
@@ -545,36 +656,38 @@
                 </span>
                 <span class="ios-row-main">
                   <strong class="ios-row-title">移动电子眼联盟加入协议</strong>
-                  <span class="ios-row-desc">当前适用版本 2026-v2</span>
+                  <span class="ios-row-desc">当前适用版本 2026-v3</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
             </div>
 
-            <!-- iOS Grouped Section 2: Account & Cancellation -->
-            <div class="ios-section-label">账号安全与管理</div>
-            <div class="ios-group-card ios-list-card">
-              <button type="button" class="ios-list-row ios-row-tap is-hidden" id="row-forget-card">
-                <span class="ios-row-icon icon-slate" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
-                </span>
-                <span class="ios-row-main">
-                  <strong class="ios-row-title">移除本机保存的名片</strong>
-                  <span class="ios-row-desc">仅清除本机快捷记录，不会注销云端会员</span>
-                </span>
-                <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              </button>
+            <!-- Authenticated Account Actions -->
+            <div id="profile-auth-actions" class="is-hidden">
+              <div class="ios-section-label">账号安全与管理</div>
+              <div class="ios-group-card ios-list-card">
+                <button type="button" class="ios-list-row ios-row-tap" id="row-logout">
+                  <span class="ios-row-icon icon-slate" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+                  </span>
+                  <span class="ios-row-main">
+                    <strong class="ios-row-title">退出登录</strong>
+                    <span class="ios-row-desc">退出当前设备会话，可在任意设备重新登录</span>
+                  </span>
+                  <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
 
-              <button type="button" class="ios-list-row ios-row-tap" id="row-cancel-member">
-                <span class="ios-row-icon icon-rose" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-                </span>
-                <span class="ios-row-main">
-                  <strong class="ios-row-title text-danger">注销联盟会员</strong>
-                  <span class="ios-row-desc">核验注册电子邮箱后永久删除会员档案</span>
-                </span>
-                <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-              </button>
+                <button type="button" class="ios-list-row ios-row-tap" id="row-cancel-member">
+                  <span class="ios-row-icon icon-rose" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+                  </span>
+                  <span class="ios-row-main">
+                    <strong class="ios-row-title text-danger">注销联盟会员</strong>
+                    <span class="ios-row-desc">核验登录密码后永久删除本会员档案</span>
+                  </span>
+                  <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+              </div>
             </div>
 
             <p class="form-banner-success is-hidden" id="profile-cancel-ok" role="status"></p>
@@ -630,14 +743,14 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head-row">
         <h3 id="agr-dlg-title">移动电子眼联盟加入协议</h3>
-        <span class="badge-chip badge-public">2026-v2</span>
+        <span class="badge-chip badge-public">2026-v3</span>
       </div>
       <div class="agreement-scroll">
         <p><strong>1. 信息公开约定：</strong>您自愿加入移动电子眼联盟（Meea），并同意联盟通过 8 位会员编码或车牌号向公众提供公开查询服务。</p>
-        <p><strong>2. 公开与保密边界：</strong>现阶段公开查询返回您的<strong>会员编码、会员名及所选公开头像</strong>。车牌号仅用于查验去重及通过车牌反查您的会员编码；您的电子邮箱严格保密，不在公开入口展示。</p>
-        <p><strong>3. 头像获取规范：</strong>会员头像仅支持引用系统认可的公开头像服务（DiceBear 或 GitHub 公开头像），不支持上传本地图片。</p>
-        <p><strong>4. 后续扩展说明：</strong>随联盟功能演进，后期可能会在更新协议并公告的前提下公开更多合规信息。</p>
-        <p><strong>5. 随时注销与安全核验：</strong>为防止他人通过车牌反查编码后恶意操作，您须凭 8 位会员编码与<strong>注册电子邮箱</strong>核验本人身份后注销会员，注销后公开查询将立即失效。</p>
+        <p><strong>2. 邮箱激活与登录保护：</strong>注册须设置登录密码并在 <strong>24 小时内</strong>通过邮箱激活链接完成激活，未按时激活的申请将自动失效。激活后可通过「邮箱 + 密码」或「邮箱验证码」登录个人空间。</p>
+        <p><strong>3. 公开与保密边界：</strong>现阶段公开查询仅展示您的<strong>会员编码、会员名及所选公开头像</strong>。车牌号用于查验去重及通过车牌反查编码；电子邮箱与加密密码严格保密，绝不在公开入口展示。</p>
+        <p><strong>4. 头像获取规范：</strong>会员头像仅支持引用系统认可的公开头像服务（DiceBear 或 GitHub 公开头像），不支持上传本地图片。</p>
+        <p><strong>5. 随时注销与安全核验：</strong>您须先登录个人账号并核验登录密码后方可永久注销会员，注销后公开查询将立即失效。</p>
       </div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-filled btn-block" id="agr-close-btn">已阅读</button>
@@ -655,12 +768,12 @@
       <h3 id="priv-title">Meea 公开与安全边界</h3>
       <div class="privacy-dialog-list">
         <div>
-          <strong>支持编码或车牌查档案</strong>
+          <strong>支持编码或车牌查公开名片</strong>
           <p>公开查询返回会员编码、会员名与公开头像（仅限 DiceBear 或 GitHub 公开头像）。</p>
         </div>
         <div>
-          <strong>邮箱严格保密与注销保护</strong>
-          <p>电子邮箱永不公开，且会员注销仅允许核验注册邮箱，防止他人凭车牌恶意注销。</p>
+          <strong>24 小时邮箱激活 &amp; 登录认证</strong>
+          <p>不允许仅凭编码导入名片；个人空间需通过密码或邮箱验证码登录，所有数据加密持久化于 Meea Pigeon。</p>
         </div>
       </div>
       <div class="dialog-actions">
@@ -669,30 +782,7 @@
     </form>
   </dialog>
 
-  <!-- Sheet 4: Import / Bind Existing Member Code or Plate -->
-  <dialog id="bind-dlg" class="md-dialog" aria-labelledby="bind-title">
-    <form id="bind-form" class="dialog-inner dialog-left" novalidate>
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head-row">
-        <h3 id="bind-title">导入已有会员名片</h3>
-        <button type="button" class="pill-icon-btn" id="bind-close-btn" aria-label="关闭">
-          <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <p class="sheet-sub">输入 8 位会员编码或注册车牌号，即可查回并保存您的公开名片至本机。</p>
-      <div class="field-group">
-        <label for="bind-code-input" class="field-label">会员编码或车牌号</label>
-        <input id="bind-code-input" class="m-input mono-soft" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="如 3M4J3XMA 或 京A88888" />
-        <p class="field-error" id="bind-err" aria-live="polite"></p>
-      </div>
-      <div class="dialog-actions sheet-actions-gap">
-        <button type="button" class="btn btn-tonal" id="bind-cancel-btn">取消</button>
-        <button type="submit" class="btn btn-filled" id="bind-submit-btn">查找并保存</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Sheet 5: Cancel Membership Sheet (Email-Only Verification) -->
+  <!-- Sheet 4: Cancel Membership Sheet (Authenticated Owner + Password Confirmation) -->
   <dialog id="cancel-dlg" class="md-dialog" aria-labelledby="cancel-dlg-title">
     <div class="dialog-inner dialog-left">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -704,33 +794,18 @@
       </div>
 
       <form id="cancel-form" novalidate>
-        <div id="cancel-step-form">
-          <p class="sheet-sub">为防止他人凭公开编码或车牌恶意操作，注销须严格核验 8 位会员编码与注册电子邮箱。</p>
-          <div class="field-group">
-            <label for="c-code" class="field-label">8 位会员编码</label>
-            <input id="c-code" class="m-input mono" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：3M4J3XMA" />
-          </div>
-          <div class="field-group">
-            <label for="c-cred" class="field-label">注册电子邮箱</label>
-            <input id="c-cred" class="m-input" type="email" inputmode="email" autocomplete="email" placeholder="输入注册时填写的电子邮箱" />
-          </div>
-          <p class="form-banner-error is-hidden" id="cancel-msg" role="alert"></p>
-          <div class="dialog-actions sheet-actions-gap">
-            <button type="button" class="btn btn-tonal" id="cancel-abort-btn">取消</button>
-            <button type="button" class="btn btn-danger-tonal" id="cancel-next-btn">下一步</button>
-          </div>
+        <div class="dialog-icon danger-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
         </div>
-
-        <div id="cancel-step-confirm" class="is-hidden">
-          <div class="dialog-icon danger-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
-          </div>
-          <p class="confirm-center-desc">确认永久注销编码 <strong class="mono" id="dlg-code">--------</strong>？注销后公开查询入口即刻失效且不可撤销。</p>
-          <p class="form-banner-error is-hidden" id="cancel-confirm-err" role="alert"></p>
-          <div class="dialog-actions sheet-actions-gap">
-            <button type="button" class="btn btn-tonal" id="cancel-back-btn">返回修改</button>
-            <button type="submit" class="btn btn-danger" id="cancel-submit-btn">确认永久注销</button>
-          </div>
+        <p class="confirm-center-desc">确认永久注销编码 <strong class="mono" id="dlg-code">--------</strong>？注销后公开查询立即失效且不可恢复。</p>
+        <div class="field-group">
+          <label for="c-pw" class="field-label">请输入登录密码确认</label>
+          <input id="c-pw" class="m-input" type="password" autocomplete="current-password" placeholder="输入您的登录密码" />
+        </div>
+        <p class="form-banner-error is-hidden" id="cancel-confirm-err" role="alert"></p>
+        <div class="dialog-actions sheet-actions-gap">
+          <button type="button" class="btn btn-tonal" id="cancel-abort-btn">取消</button>
+          <button type="submit" class="btn btn-danger" id="cancel-submit-btn">确认永久注销</button>
         </div>
       </form>
     </div>

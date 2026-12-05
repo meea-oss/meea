@@ -1,13 +1,12 @@
 /**
- * Member schema helpers, public avatar allowlist, and public projection.
- * To expose additional fields publicly in the future, extend `PUBLIC_FIELD_KEYS`
- * and `toPublicProfile()`.
+ * Member schema helpers, public avatar allowlist, and profile projections.
  */
 
-export const AGREEMENT_VERSION = "2026-v2";
+export const AGREEMENT_VERSION = "2026-v3";
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PLATE_REGEX = /^[\u4e00-\u9fa5A-Z0-9·-]{5,12}$/;
+export const OTP_REGEX = /^\d{6}$/;
 
 const ALLOWED_DICEBEAR_STYLES = new Set([
   "shapes",
@@ -31,6 +30,14 @@ export function normalizePlate(raw) {
 
 export function normalizeDisplayName(raw) {
   return String(raw || "").trim().replace(/\s+/g, " ");
+}
+
+export function validatePassword(raw) {
+  const pw = typeof raw === "string" ? raw : "";
+  if (pw.length < 8 || pw.length > 72) {
+    return { valid: false, message: "登录密码长度需为 8–72 位" };
+  }
+  return { valid: true, password: pw };
 }
 
 /**
@@ -93,7 +100,7 @@ export function validatePublicAvatarUrl(rawUrl) {
 
 /**
  * Projects a stored member record to its publicly visible subset.
- * Private fields (email, plateNumber) are intentionally excluded.
+ * Private fields (email, plateNumber, passwordHash, passwordSalt) are excluded.
  */
 export function toPublicProfile(member) {
   return {
@@ -103,5 +110,21 @@ export function toPublicProfile(member) {
     avatarSource: member.avatarSource || "dicebear",
     agreementVersion: member.agreementVersion || AGREEMENT_VERSION,
     publicFields: ["memberCode", "displayName", "avatarUrl"],
+  };
+}
+
+/**
+ * Projects a stored member record to the authenticated owner's private account view.
+ * Sensitive auth secrets (passwordHash, passwordSalt) are never exposed.
+ */
+export function toPrivateAccountProfile(member) {
+  return {
+    ...toPublicProfile(member),
+    email: member.email || "",
+    plateNumber: member.plateNumber || "",
+    emailVerified: Boolean(member.emailVerified ?? true),
+    hasPassword: Boolean(member.passwordHash && member.passwordSalt),
+    activatedAt: member.activatedAt || member.createdAt || "",
+    createdAt: member.createdAt || "",
   };
 }

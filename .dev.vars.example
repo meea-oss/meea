@@ -2,3 +2,11 @@
 PIGEON_API_URL=https://pigeon.meea.top/psp/v1/<space>/<bucket>
 PIGEON_APP_KEY=<your-pigeon-app-key>
 PIGEON_APP_SECRET=<your-pigeon-app-secret>
+
+# Outbound SMTP (Zoho Mail implicit TLS port 465)
+SMTP_HOST=smtp.zoho.com
+SMTP_PORT=465
+SMTP_USER=noreply@meea.top
+SMTP_PASS=<your-zoho-app-specific-password>
+MAIL_FROM=noreply@meea.top
+MAIL_FROM_NAME=移动电子眼联盟 Meea

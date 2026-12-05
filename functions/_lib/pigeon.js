@@ -3,17 +3,18 @@
  * Credentials are read exclusively from encrypted Cloudflare environment variables.
  */
 
-export function jsonResponse(data, status = 200) {
+export function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify({ success: true, data }), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      ...extraHeaders,
     },
   });
 }
 
-export function errorResponse(message, status = 400, code = "BAD_REQUEST") {
+export function errorResponse(message, status = 400, code = "BAD_REQUEST", extraHeaders = {}) {
   return new Response(
     JSON.stringify({ success: false, code, message }),
     {
@@ -21,6 +22,7 @@ export function errorResponse(message, status = 400, code = "BAD_REQUEST") {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
+        ...extraHeaders,
       },
     }
   );
