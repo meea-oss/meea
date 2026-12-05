@@ -4,7 +4,7 @@
  * and `toPublicProfile()`.
  */
 
-export const AGREEMENT_VERSION = "2026-v1";
+export const AGREEMENT_VERSION = "2026-v2";
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PLATE_REGEX = /^[\u4e00-\u9fa5A-Z0-9·-]{5,12}$/;

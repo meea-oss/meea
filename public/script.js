@@ -51,6 +51,13 @@ const cleanCode = (val) =>
 
 const normalizeName = (val) => String(val || "").trim().replace(/\s+/g, " ");
 const normalizePlate = (val) => String(val || "").trim().replace(/\s+/g, "").toUpperCase();
+const cleanLookupQuery = (val) =>
+  String(val || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .toUpperCase()
+    .slice(0, 12);
+const hasPlateChars = (val) => /[\u4e00-\u9fa5·-]/.test(String(val || ""));
 
 /* ==================== STORAGE & API ==================== */
 const storage = {
@@ -204,8 +211,8 @@ $("#top-privacy-btn")?.addEventListener("click", () => {
 
 /* ==================== MEMBER PASS CARD COMPONENT ==================== */
 function renderMemberPassHtml(profile, badgeLabel = "联盟认证成员") {
-  const sourceLabel = profile.avatarSource === "github" ? "GitHub 公开头像" : "DiceBear 公开头像";
-  const version = profile.agreementVersion || "2026-v1";
+  const sourceLabel = profile.avatarSource === "github" ? "GitHub 头像" : "DiceBear 头像";
+  const version = profile.agreementVersion || "2026-v2";
   return `
     <article class="member-pass">
       <div class="pass-header">
@@ -253,7 +260,7 @@ function renderMemberPassHtml(profile, badgeLabel = "联盟认证成员") {
       </div>
       <div class="pass-footer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
-        <span>当前公开字段：会员名、会员编码、公开头像 · 邮箱与车牌号已隐藏</span>
+        <span>当前公开字段：会员编码、会员名、公开头像 · 电子邮箱严格保密</span>
       </div>
     </article>
   `;
@@ -316,7 +323,7 @@ function renderMyCardBanner() {
 
 $("#my-card-open")?.addEventListener("click", () => {
   const card = getMyCard();
-  if (card) performLookup(card.memberCode);
+  if (card) performLookup(card.memberCode, "code");
 });
 
 function getRecentList() {
@@ -373,7 +380,7 @@ $("#recent-list")?.addEventListener("click", (e) => {
   }
   const openBtn = e.target.closest("[data-code]");
   if (openBtn) {
-    performLookup(openBtn.dataset.code);
+    performLookup(openBtn.dataset.code, "code");
   }
 });
 
@@ -382,10 +389,12 @@ $("#recent-clear")?.addEventListener("click", () => {
   renderRecentList();
 });
 
-/* ==================== VIEW 1: PUBLIC LOOKUP ==================== */
+/* ==================== VIEW 1: PUBLIC LOOKUP (CODE & PLATE) ==================== */
 const codeInput = $("#code-input");
 const lookupMsg = $("#lookup-msg");
 const searchPill = $("#search-pill");
+const codeMeterInline = $("#code-meter-inline");
+const plateModeBadge = $("#plate-mode-badge");
 const codeSlots = $$("#code-slots span");
 const codeSlotsWrap = $("#code-slots");
 const codeCountEl = $("#code-count");
@@ -393,12 +402,27 @@ const clearCodeBtn = $("#clear-code-btn");
 const lookupResult = $("#lookup-result");
 const lookupIntro = $("#lookup-intro");
 
-function syncCodeMeter(value) {
+function syncLookupUi(value) {
   const len = value.length;
-  codeSlots.forEach((slot, idx) => slot.classList.toggle("is-filled", idx < len));
-  codeSlotsWrap?.classList.toggle("is-complete", len === 8);
-  if (codeCountEl) codeCountEl.textContent = `${len} / 8`;
+  const plateMode = hasPlateChars(value);
+
   clearCodeBtn?.classList.toggle("is-hidden", len === 0);
+  codeMeterInline?.classList.toggle("is-hidden", plateMode);
+  plateModeBadge?.classList.toggle("is-hidden", !plateMode);
+
+  if (!plateMode) {
+    const capped = Math.min(len, 8);
+    codeSlots.forEach((slot, idx) => slot.classList.toggle("is-filled", idx < capped));
+    codeSlotsWrap?.classList.toggle("is-complete", len === 8 && CODE_RE.test(value));
+    if (codeCountEl) codeCountEl.textContent = `${capped}/8`;
+  }
+}
+
+function defaultLookupHint(value) {
+  if (hasPlateChars(value)) {
+    return "已进入车牌查编码模式，输完后按回车或点击右侧查询";
+  }
+  return "支持 8 位编码（输满自动查）或完整车牌号（如 京A88888）";
 }
 
 function setLookupStatus(text, tone = "") {
@@ -413,22 +437,38 @@ function setLookupStatus(text, tone = "") {
   }
 }
 
-codeInput?.addEventListener("input", () => {
-  const cleaned = cleanCode(codeInput.value);
+let lookupComposing = false;
+
+function handleLookupInputChange() {
+  const cleaned = cleanLookupQuery(codeInput.value);
   codeInput.value = cleaned;
-  syncCodeMeter(cleaned);
-  setLookupStatus("支持 0–9 与 A–Z，输满 8 位自动发起查询");
-  if (cleaned.length === 8) {
-    performLookup(cleaned);
+  syncLookupUi(cleaned);
+  setLookupStatus(defaultLookupHint(cleaned));
+  if (!hasPlateChars(cleaned) && CODE_RE.test(cleaned)) {
+    performLookup(cleaned, "code");
   }
+}
+
+codeInput?.addEventListener("compositionstart", () => {
+  lookupComposing = true;
+});
+
+codeInput?.addEventListener("compositionend", () => {
+  lookupComposing = false;
+  handleLookupInputChange();
+});
+
+codeInput?.addEventListener("input", (e) => {
+  if (e.isComposing || lookupComposing) return;
+  handleLookupInputChange();
 });
 
 clearCodeBtn?.addEventListener("click", () => {
   codeInput.value = "";
-  syncCodeMeter("");
+  syncLookupUi("");
   lookupResult.innerHTML = "";
   lookupIntro?.classList.remove("is-hidden");
-  setLookupStatus("支持 0–9 与 A–Z，输满 8 位自动发起查询");
+  setLookupStatus(defaultLookupHint(""));
   window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
   codeInput.focus();
 });
@@ -436,17 +476,19 @@ clearCodeBtn?.addEventListener("click", () => {
 $("#paste-btn")?.addEventListener("click", async () => {
   try {
     const clip = await navigator.clipboard.readText();
-    const cleaned = cleanCode(clip);
+    const cleaned = cleanLookupQuery(clip);
     if (!cleaned) {
-      showToast("剪贴板中未检测到有效编码");
+      showToast("剪贴板中未检测到有效编码或车牌");
       return;
     }
     codeInput.value = cleaned;
-    syncCodeMeter(cleaned);
-    if (cleaned.length === 8) {
-      performLookup(cleaned);
+    syncLookupUi(cleaned);
+    if (!hasPlateChars(cleaned) && CODE_RE.test(cleaned)) {
+      performLookup(cleaned, "code");
+    } else if (hasPlateChars(cleaned) && PLATE_RE.test(cleaned)) {
+      performLookup(cleaned, "plate");
     } else {
-      setLookupStatus(`已粘贴 ${cleaned.length} 位，请继续输入剩余 ${8 - cleaned.length} 位`);
+      setLookupStatus(defaultLookupHint(cleaned));
       codeInput.focus();
     }
   } catch {
@@ -457,20 +499,37 @@ $("#paste-btn")?.addEventListener("click", async () => {
 
 $("#lookup-form")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  performLookup(codeInput.value);
+  performLookup(codeInput.value, "auto");
 });
 
 let lookupSeq = 0;
 
-async function performLookup(rawCode) {
-  const code = cleanCode(rawCode);
-  codeInput.value = code;
-  syncCodeMeter(code);
+async function performLookup(rawQuery, forcedMode = "auto") {
+  const query = cleanLookupQuery(rawQuery);
+  codeInput.value = query;
+  syncLookupUi(query);
 
-  if (!CODE_RE.test(code)) {
-    const need = 8 - code.length;
+  if (!query) {
+    setLookupStatus("请输入 8 位会员编码或车牌号", "error");
+    lookupResult.innerHTML = "";
+    lookupIntro?.classList.remove("is-hidden");
+    return;
+  }
+
+  const plateInput = hasPlateChars(query) || forcedMode === "plate";
+  if (plateInput) {
+    if (!PLATE_RE.test(query)) {
+      setLookupStatus("请输入完整的车牌号（5–12 位，如 京A88888 或 沪AD12345）", "error");
+      lookupResult.innerHTML = "";
+      lookupIntro?.classList.remove("is-hidden");
+      return;
+    }
+  } else if (!CODE_RE.test(query) && !PLATE_RE.test(query)) {
+    const need = Math.max(0, 8 - query.length);
     setLookupStatus(
-      code.length ? `还差 ${need} 位，请输入完整的 8 位会员编码` : "请输入 8 位大写字母与数字组成的会员编码",
+      query.length < 8
+        ? `还差 ${need} 位，请输入 8 位会员编码或完整车牌号`
+        : "编码需为 8 位大写字母与数字，或输入有效车牌号",
       "error"
     );
     lookupResult.innerHTML = "";
@@ -478,27 +537,43 @@ async function performLookup(rawCode) {
     return;
   }
 
+  const mode = forcedMode === "auto" ? (plateInput ? "plate" : "code") : forcedMode;
   const seq = ++lookupSeq;
   const btn = $("#lookup-btn");
   btn.disabled = true;
-  setLookupStatus("正在查询公开档案…");
+  setLookupStatus(mode === "plate" ? `正在通过车牌 ${query} 查询会员编码…` : "正在查询公开档案…");
   lookupIntro?.classList.add("is-hidden");
   lookupResult.innerHTML = '<div class="skeleton-card" aria-label="正在加载会员档案"></div>';
   codeInput.blur();
 
   try {
-    const data = await apiRequest(`/api/public/members/${encodeURIComponent(code)}`);
+    const data = await apiRequest(
+      `/api/public/lookup?q=${encodeURIComponent(query)}&type=${encodeURIComponent(mode)}`
+    );
     if (seq !== lookupSeq) return;
     const profile = data.profile;
-    setLookupStatus("查询成功，已展示公开档案", "success");
-    lookupResult.innerHTML = renderMemberPassHtml(profile);
+    const matchedByPlate = data.matchedBy === "plate";
+    setLookupStatus(
+      matchedByPlate
+        ? `已查到车牌 ${query} 对应的会员编码：${profile.memberCode}`
+        : "查询成功，已展示公开档案",
+      "success"
+    );
+    lookupResult.innerHTML = renderMemberPassHtml(
+      profile,
+      matchedByPlate ? "车牌查得会员" : "联盟认证成员"
+    );
     bindMemberPassActions(lookupResult, profile);
     pushRecent(profile);
-    window.history.replaceState(null, "", `${window.location.pathname}?code=${encodeURIComponent(code)}#lookup`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}?code=${encodeURIComponent(profile.memberCode)}#lookup`
+    );
   } catch (err) {
     if (seq !== lookupSeq) return;
     const isNotFound = err.status === 404;
-    setLookupStatus(isNotFound ? "未找到该会员编码" : err.message, "error");
+    setLookupStatus(isNotFound ? (mode === "plate" ? "未找到该车牌关联的会员" : "未找到该会员编码") : err.message, "error");
     lookupResult.innerHTML = `
       <div class="empty-state-card">
         <div class="empty-state-icon ${isNotFound ? "" : "is-warn"}">
@@ -508,14 +583,20 @@ async function performLookup(rawCode) {
               : '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>'
           }</svg>
         </div>
-        <h3>${isNotFound ? `未找到编码 ${esc(code)}` : "公开查询暂时不可用"}</h3>
+        <h3>${
+          isNotFound
+            ? mode === "plate"
+              ? `未找到车牌 ${esc(query)} 的会员记录`
+              : `未找到编码 ${esc(query)}`
+            : "公开查询暂时不可用"
+        }</h3>
         <p>${
           isNotFound
-            ? "请核对 8 位编码是否正确，或该成员已主动注销会员资格。"
+            ? "请核对输入是否正确，或该车辆尚未加入联盟 / 已主动注销。"
             : esc(err.message)
         }</p>
         <div class="empty-state-actions">
-          <button type="button" class="btn btn-tonal btn-sm" data-empty-act="retry">${isNotFound ? "修改编码" : "重新查询"}</button>
+          <button type="button" class="btn btn-tonal btn-sm" data-empty-act="retry">${isNotFound ? "修改重试" : "重新查询"}</button>
           ${isNotFound ? '<button type="button" class="btn btn-filled btn-sm" data-empty-act="join">加入联盟获取编码</button>' : ""}
         </div>
       </div>
@@ -525,7 +606,7 @@ async function performLookup(rawCode) {
         codeInput.focus();
         codeInput.select();
       } else {
-        performLookup(code);
+        performLookup(query, mode);
       }
     });
     $('[data-empty-act="join"]', lookupResult)?.addEventListener("click", () => {
@@ -735,14 +816,24 @@ const plateTrigger = $("#plate-prov-trigger");
 const plateLabel = $("#plate-prov-label");
 const plateCombo = fPlate?.closest(".plate-combo");
 
+let provinceTarget = "join"; // "join" | "lookup"
+let plateComposing = false;
+
+function highlightProvinceGrid(firstChar) {
+  const hasHan = /^[\u4e00-\u9fa5]$/.test(firstChar);
+  $$("#province-grid .province-cell").forEach((b) => {
+    b.classList.toggle("is-picked", hasHan && b.dataset.prov === firstChar);
+  });
+}
+
 function syncPlateProvinceBadge() {
   const firstChar = normalizePlate(fPlate.value).slice(0, 1);
   const hasHan = /^[\u4e00-\u9fa5]$/.test(firstChar);
   plateLabel.textContent = hasHan ? firstChar : "省份";
   plateTrigger?.classList.toggle("is-picked", hasHan);
-  $$("#province-grid .province-cell").forEach((b) => {
-    b.classList.toggle("is-picked", hasHan && b.dataset.prov === firstChar);
-  });
+  if (provinceTarget === "join") {
+    highlightProvinceGrid(firstChar);
+  }
 }
 
 function renderProvinceGrid() {
@@ -753,17 +844,39 @@ function renderProvinceGrid() {
   ).join("");
 }
 
-fPlate?.addEventListener("input", () => {
+function handleJoinPlateChange() {
   const cleaned = normalizePlate(fPlate.value);
   fPlate.value = cleaned;
   syncPlateProvinceBadge();
   if (PLATE_RE.test(cleaned)) {
     setFieldError("plate", "", plateCombo);
   }
+}
+
+fPlate?.addEventListener("compositionstart", () => {
+  plateComposing = true;
+});
+
+fPlate?.addEventListener("compositionend", () => {
+  plateComposing = false;
+  handleJoinPlateChange();
+});
+
+fPlate?.addEventListener("input", (e) => {
+  if (e.isComposing || plateComposing) return;
+  handleJoinPlateChange();
 });
 
 plateTrigger?.addEventListener("click", () => {
+  provinceTarget = "join";
   syncPlateProvinceBadge();
+  $("#province-dlg")?.showModal();
+});
+
+$("#lookup-prov-btn")?.addEventListener("click", () => {
+  provinceTarget = "lookup";
+  const firstChar = cleanLookupQuery(codeInput.value).slice(0, 1);
+  highlightProvinceGrid(firstChar);
   $("#province-dlg")?.showModal();
 });
 
@@ -773,12 +886,30 @@ $("#province-grid")?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-prov]");
   if (!btn) return;
   const prov = btn.dataset.prov;
+  $("#province-dlg")?.close();
+
+  if (provinceTarget === "lookup") {
+    const cur = cleanLookupQuery(codeInput.value);
+    let nextVal = prov;
+    if (/^[\u4e00-\u9fa5]/.test(cur)) {
+      nextVal = `${prov}${cur.slice(1)}`.slice(0, 12);
+    } else if (cur.length > 0 && cur.length <= 7 && !CODE_RE.test(cur)) {
+      nextVal = `${prov}${cur}`.slice(0, 12);
+    }
+    codeInput.value = nextVal;
+    syncLookupUi(nextVal);
+    setLookupStatus(defaultLookupHint(nextVal));
+    codeInput.focus();
+    const len = codeInput.value.length;
+    codeInput.setSelectionRange(len, len);
+    return;
+  }
+
   const cur = normalizePlate(fPlate.value);
   const rest = /^[\u4e00-\u9fa5]/.test(cur) ? cur.slice(1) : cur;
   fPlate.value = `${prov}${rest}`.slice(0, 12);
   syncPlateProvinceBadge();
   setFieldError("plate", "", plateCombo);
-  $("#province-dlg")?.close();
   fPlate.focus();
   const len = fPlate.value.length;
   fPlate.setSelectionRange(len, len);
@@ -1009,7 +1140,7 @@ function renderProfileView() {
     hasWrap.classList.remove("is-hidden");
     rowPublic?.classList.remove("is-hidden");
     rowForget?.classList.remove("is-hidden");
-    if (bindTitle) bindTitle.textContent = "切换本机保存的编码";
+    if (bindTitle) bindTitle.textContent = "切换本机保存的名片";
     if (bindDesc) bindDesc.textContent = `当前已绑定 ${card.memberCode}，可随时更换`;
 
     $("#prof-avatar").src = card.avatarUrl || FALLBACK_AVATAR;
@@ -1021,8 +1152,8 @@ function renderProfileView() {
     noWrap.classList.remove("is-hidden");
     rowPublic?.classList.add("is-hidden");
     rowForget?.classList.add("is-hidden");
-    if (bindTitle) bindTitle.textContent = "导入已有会员编码";
-    if (bindDesc) bindDesc.textContent = "将您已注册的 8 位编码保存至本机";
+    if (bindTitle) bindTitle.textContent = "导入已有会员名片";
+    if (bindDesc) bindDesc.textContent = "输入 8 位编码或车牌号保存至本机";
   }
 }
 
@@ -1035,7 +1166,7 @@ $("#prof-act-public")?.addEventListener("click", () => {
   const card = getMyCard();
   if (card) {
     switchView("lookup");
-    performLookup(card.memberCode);
+    performLookup(card.memberCode, "code");
   }
 });
 
@@ -1055,7 +1186,7 @@ $("#row-view-public")?.addEventListener("click", () => {
   const card = getMyCard();
   if (card) {
     switchView("lookup");
-    performLookup(card.memberCode);
+    performLookup(card.memberCode, "code");
   }
 });
 
@@ -1069,7 +1200,9 @@ $("#row-forget-card")?.addEventListener("click", () => {
   showToast("已移除本机名片（不影响云端档案）");
 });
 
-/* Bind / Import Existing Code Sheet */
+/* Bind / Import Existing Member by Code or Plate */
+let bindComposing = false;
+
 function openBindSheet() {
   const dlg = $("#bind-dlg");
   $("#bind-code-input").value = "";
@@ -1084,8 +1217,19 @@ $("#row-bind-code")?.addEventListener("click", openBindSheet);
 $("#bind-close-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
 $("#bind-cancel-btn")?.addEventListener("click", () => $("#bind-dlg")?.close());
 
-$("#bind-code-input")?.addEventListener("input", () => {
-  $("#bind-code-input").value = cleanCode($("#bind-code-input").value);
+$("#bind-code-input")?.addEventListener("compositionstart", () => {
+  bindComposing = true;
+});
+
+$("#bind-code-input")?.addEventListener("compositionend", () => {
+  bindComposing = false;
+  $("#bind-code-input").value = cleanLookupQuery($("#bind-code-input").value);
+});
+
+$("#bind-code-input")?.addEventListener("input", (e) => {
+  if (!e.isComposing && !bindComposing) {
+    $("#bind-code-input").value = cleanLookupQuery($("#bind-code-input").value);
+  }
   $("#bind-err").textContent = "";
   $("#bind-code-input").classList.remove("is-bad");
 });
@@ -1095,11 +1239,13 @@ $("#bind-form")?.addEventListener("submit", async (e) => {
   const input = $("#bind-code-input");
   const errEl = $("#bind-err");
   const submitBtn = $("#bind-submit-btn");
-  const code = cleanCode(input.value);
-  input.value = code;
+  const query = cleanLookupQuery(input.value);
+  input.value = query;
 
-  if (!CODE_RE.test(code)) {
-    errEl.textContent = "请输入正确的 8 位大写字母与数字会员编码";
+  const isPlate = hasPlateChars(query);
+  const valid = isPlate ? PLATE_RE.test(query) : CODE_RE.test(query) || PLATE_RE.test(query);
+  if (!valid) {
+    errEl.textContent = "请输入正确的 8 位会员编码或车牌号（如 京A88888）";
     input.classList.add("is-bad");
     return;
   }
@@ -1109,13 +1255,21 @@ $("#bind-form")?.addEventListener("submit", async (e) => {
   errEl.textContent = "";
 
   try {
-    const data = await apiRequest(`/api/public/members/${encodeURIComponent(code)}`);
+    const mode = isPlate ? "plate" : "auto";
+    const data = await apiRequest(
+      `/api/public/lookup?q=${encodeURIComponent(query)}&type=${encodeURIComponent(mode)}`
+    );
     setMyCard(data.profile);
     pushRecent(data.profile);
     $("#bind-dlg")?.close();
-    showToast(`已保存 ${data.profile.displayName} 的名片`);
+    showToast(`已保存 ${data.profile.displayName} (${data.profile.memberCode}) 的名片`);
   } catch (err) {
-    errEl.textContent = err.status === 404 ? "未找到该会员编码对应的公开档案" : err.message;
+    errEl.textContent =
+      err.status === 404
+        ? isPlate
+          ? "未找到该车牌号关联的联盟会员"
+          : "未找到该会员编码对应的公开档案"
+        : err.message;
     input.classList.add("is-bad");
   } finally {
     submitBtn.disabled = false;
@@ -1123,7 +1277,7 @@ $("#bind-form")?.addEventListener("submit", async (e) => {
   }
 });
 
-/* Cancel Membership Sheet */
+/* Cancel Membership Sheet (Email-Only Verification) */
 function openCancelSheet() {
   const dlg = $("#cancel-dlg");
   const card = getMyCard();
@@ -1155,7 +1309,7 @@ $("#cancel-next-btn")?.addEventListener("click", () => {
   errBanner.classList.add("is-hidden");
 
   const code = cleanCode($("#c-code").value);
-  const credential = $("#c-cred").value.trim();
+  const email = $("#c-cred").value.trim().toLowerCase();
   $("#c-code").value = code;
 
   if (!CODE_RE.test(code)) {
@@ -1165,8 +1319,8 @@ $("#cancel-next-btn")?.addEventListener("click", () => {
     return;
   }
 
-  if (!credential) {
-    errBanner.textContent = "请输入注册时填写的电子邮箱或车牌号";
+  if (!EMAIL_RE.test(email)) {
+    errBanner.textContent = "请输入注册时填写的有效电子邮箱（不支持仅凭车牌注销）";
     errBanner.classList.remove("is-hidden");
     $("#c-cred").focus();
     return;
@@ -1186,7 +1340,7 @@ $("#cancel-back-btn")?.addEventListener("click", () => {
 $("#cancel-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const code = cleanCode($("#c-code").value);
-  const credential = $("#c-cred").value.trim();
+  const email = $("#c-cred").value.trim().toLowerCase();
   const confirmErr = $("#cancel-confirm-err");
   const submitBtn = $("#cancel-submit-btn");
 
@@ -1197,7 +1351,7 @@ $("#cancel-form")?.addEventListener("submit", async (e) => {
   try {
     await apiRequest(`/api/members/${encodeURIComponent(code)}`, {
       method: "DELETE",
-      body: JSON.stringify({ credential }),
+      body: JSON.stringify({ email }),
     });
 
     removeRecent(code);
@@ -1229,17 +1383,22 @@ renderProvinceGrid();
 renderPresetGrid();
 showJoinStep(1);
 syncPlateProvinceBadge();
+syncLookupUi("");
 renderMyCardBanner();
 renderRecentList();
 renderProfileView();
 
 const urlParams = new URLSearchParams(window.location.search);
 const initialCode = cleanCode(urlParams.get("code"));
+const initialPlate = normalizePlate(urlParams.get("plate"));
 const initialHash = window.location.hash.slice(1);
 
-if (initialCode) {
+if (initialPlate) {
   switchView("lookup", false);
-  performLookup(initialCode);
+  performLookup(initialPlate, "plate");
+} else if (initialCode) {
+  switchView("lookup", false);
+  performLookup(initialCode, "code");
 } else {
   switchView(initialHash || "lookup", false);
 }

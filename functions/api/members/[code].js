@@ -5,14 +5,13 @@ import {
   errorResponse,
 } from "../../_lib/pigeon.js";
 import { isValidMemberCode } from "../../_lib/memberCode.js";
-import { normalizeEmail, normalizePlate } from "../../_lib/memberSchema.js";
-
-const MEMBERS_PREFIX = "members/";
+import { EMAIL_REGEX, normalizeEmail } from "../../_lib/memberSchema.js";
+import { MEMBERS_PREFIX, deletePlateIndex } from "../../_lib/memberStore.js";
 
 /**
  * Deregister a member by 8-char memberCode.
- * Requires matching email or plateNumber to prevent unauthorized cancellation
- * using a publicly visible memberCode.
+ * Because license plates can now be queried publicly to resolve memberCode,
+ * cancellation strictly requires matching the registered email address.
  */
 export async function onRequestDelete({ params, request, env }) {
   try {
@@ -22,9 +21,18 @@ export async function onRequestDelete({ params, request, env }) {
     }
 
     const body = await request.json().catch(() => null);
-    const credential = String(body?.credential || "").trim();
-    if (!credential) {
-      return errorResponse("注销需核验注册邮箱或车牌号", 400, "CREDENTIAL_REQUIRED");
+    const rawEmail = String(body?.email ?? body?.credential ?? "").trim();
+    if (!rawEmail) {
+      return errorResponse("注销需核验注册电子邮箱", 400, "EMAIL_REQUIRED");
+    }
+
+    const email = normalizeEmail(rawEmail);
+    if (!EMAIL_REGEX.test(email)) {
+      return errorResponse(
+        "请输入注册时填写的电子邮箱进行核验（不支持仅凭车牌号注销）",
+        400,
+        "INVALID_EMAIL"
+      );
     }
 
     const existing = await pigeonGetJson(env, `${MEMBERS_PREFIX}${code}.json`);
@@ -32,16 +40,15 @@ export async function onRequestDelete({ params, request, env }) {
       return errorResponse("会员不存在或已注销", 404, "NOT_FOUND");
     }
 
-    const credEmail = normalizeEmail(credential);
-    const credPlate = normalizePlate(credential);
-    const emailMatches = (existing.email || "").toLowerCase() === credEmail;
-    const plateMatches = (existing.plateNumber || "").toUpperCase() === credPlate;
-
-    if (!emailMatches && !plateMatches) {
-      return errorResponse("核验信息与该会员编码不匹配，无法注销", 403, "CREDENTIAL_MISMATCH");
+    if ((existing.email || "").toLowerCase() !== email) {
+      return errorResponse("注册邮箱与该会员编码不匹配，无法注销", 403, "EMAIL_MISMATCH");
     }
 
     await pigeonDelete(env, `${MEMBERS_PREFIX}${code}.json`);
+    if (existing.plateNumber) {
+      await deletePlateIndex(env, existing.plateNumber);
+    }
+
     return jsonResponse({ memberCode: code, deleted: true });
   } catch (err) {
     return errorResponse(

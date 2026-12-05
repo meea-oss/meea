@@ -62,9 +62,9 @@
           <div class="privacy-note-card">
             <div class="privacy-note-head">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
-              <span>最小化公开原则</span>
+              <span>公开与安全边界</span>
             </div>
-            <p>公开入口仅展示会员名、8 位编码与公开头像；邮箱与车牌号仅作核验，永不对外返回。</p>
+            <p>支持通过 8 位编码或车牌号查验会员编码、会员名与头像；电子邮箱严格保密，注销仅核验邮箱。</p>
           </div>
         </div>
       </aside>
@@ -85,7 +85,7 @@
                 </svg>
               </div>
               <h1 class="view-title">公开查验联盟成员</h1>
-              <p class="view-subtitle">输入 8 位会员编码，即时查看公开身份卡</p>
+              <p class="view-subtitle">输入 8 位会员编码或车牌号，即刻查验公开名片</p>
             </div>
 
             <form id="lookup-form" class="search-section" novalidate>
@@ -95,24 +95,20 @@
                 </span>
                 <input
                   id="code-input"
-                  class="search-input mono"
+                  class="search-input mono-soft"
                   type="text"
                   inputmode="text"
                   autocapitalize="characters"
                   autocomplete="off"
                   spellcheck="false"
-                  maxlength="8"
-                  placeholder="输入 8 位会员编码"
-                  aria-label="8 位会员编码"
+                  maxlength="12"
+                  placeholder="输入会员编码或车牌号"
+                  aria-label="8 位会员编码或车牌号"
                   aria-describedby="lookup-msg"
                 />
                 <div class="search-pill-actions">
                   <button type="button" class="pill-icon-btn is-hidden" id="clear-code-btn" aria-label="清空输入">
                     <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                  </button>
-                  <button type="button" class="pill-tonal-btn" id="paste-btn" aria-label="从剪贴板粘贴">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
-                    <span>粘贴</span>
                   </button>
                   <button type="submit" class="pill-submit-btn" id="lookup-btn" aria-label="查询会员">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -121,14 +117,29 @@
                 </div>
               </div>
 
-              <div class="code-meter-row">
-                <div class="code-slots" id="code-slots" aria-hidden="true">
-                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <div class="lookup-assist-bar">
+                <div class="lookup-assist-left">
+                  <div class="code-meter-inline" id="code-meter-inline">
+                    <div class="code-slots" id="code-slots" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <span class="code-count" id="code-count">0/8</span>
+                  </div>
+                  <span class="plate-mode-badge is-hidden" id="plate-mode-badge">车牌查编码模式</span>
                 </div>
-                <span class="code-count" id="code-count">0 / 8</span>
+                <div class="lookup-assist-actions">
+                  <button type="button" class="assist-pill-btn" id="lookup-prov-btn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h10"/></svg>
+                    <span>选车牌省份</span>
+                  </button>
+                  <button type="button" class="assist-pill-btn" id="paste-btn" aria-label="从剪贴板粘贴">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+                    <span>粘贴</span>
+                  </button>
+                </div>
               </div>
 
-              <p class="search-status" id="lookup-msg" role="status" aria-live="polite">支持 0–9 与 A–Z，输满 8 位自动发起查询</p>
+              <p class="search-status" id="lookup-msg" role="status" aria-live="polite">支持 8 位编码（输满自动查）或完整车牌号（如 京A88888）</p>
             </form>
 
             <div id="lookup-result" class="result-area" aria-live="polite"></div>
@@ -310,8 +321,8 @@
                       <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
                     </span>
                     <div>
-                      <strong>信息严格保密 · 不会公开展示</strong>
-                      <p>暂不发送验证邮件；仅用于去重与注销会员时核验本人身份。</p>
+                      <strong>电子邮箱严格保密 · 注销时仅凭邮箱核验</strong>
+                      <p>邮箱绝对不公开；车牌号支持在公开查询页反查您的 8 位会员编码。</p>
                     </div>
                   </div>
 
@@ -319,7 +330,7 @@
                     <div class="ios-group-block">
                       <div class="field-head">
                         <label for="f-email" class="field-label">电子邮箱</label>
-                        <span class="badge-chip badge-private">仅内部核验</span>
+                        <span class="badge-chip badge-green">严格保密</span>
                       </div>
                       <input
                         id="f-email"
@@ -335,6 +346,7 @@
                         <button type="button" data-domain="@gmail.com">@gmail.com</button>
                         <button type="button" data-domain="@outlook.com">@outlook.com</button>
                       </div>
+                      <p class="field-helper">用于注册去重及注销会员时本人核验，永不对外返回。</p>
                       <p class="field-error" data-err="email" aria-live="polite"></p>
                     </div>
 
@@ -343,7 +355,7 @@
                     <div class="ios-group-block">
                       <div class="field-head">
                         <label for="f-plate" class="field-label">车牌号</label>
-                        <span class="badge-chip badge-private">仅内部核验</span>
+                        <span class="badge-chip badge-public">支持反查编码</span>
                       </div>
                       <div class="plate-combo">
                         <button type="button" class="plate-prov-btn" id="plate-prov-trigger" aria-label="选择车牌省份简称">
@@ -360,7 +372,7 @@
                           placeholder="如 京A88888 或先选左侧省份"
                         />
                       </div>
-                      <p class="field-helper">支持普通蓝牌及新能源绿牌（5–12 位，自动规范大写）。</p>
+                      <p class="field-helper">支持普通蓝牌及新能源绿牌（5–12 位），可用于公开反查您的会员编码。</p>
                       <p class="field-error" data-err="plate" aria-live="polite"></p>
                     </div>
                   </div>
@@ -387,7 +399,7 @@
                   <div class="ios-group-card ios-list-card">
                     <div class="ios-list-row">
                       <div class="ios-row-main">
-                        <span class="ios-row-label">电子邮箱 <em class="badge-chip badge-private">不公开</em></span>
+                        <span class="ios-row-label">电子邮箱 <em class="badge-chip badge-green">严格保密</em></span>
                         <strong class="ios-row-value" id="sm-email">—</strong>
                       </div>
                       <button type="button" class="text-btn" data-jump="2">修改</button>
@@ -395,7 +407,7 @@
 
                     <div class="ios-list-row">
                       <div class="ios-row-main">
-                        <span class="ios-row-label">车牌号 <em class="badge-chip badge-private">不公开</em></span>
+                        <span class="ios-row-label">车牌号 <em class="badge-chip badge-public">可反查编码</em></span>
                         <strong class="ios-row-value mono-soft" id="sm-plate">—</strong>
                       </div>
                       <button type="button" class="text-btn" data-jump="2">修改</button>
@@ -407,7 +419,7 @@
                       </span>
                       <span class="ios-row-main">
                         <strong class="ios-row-title">《移动电子眼联盟加入协议》</strong>
-                        <span class="ios-row-desc">版本 2026-v1 · 点击阅读完整条款</span>
+                        <span class="ios-row-desc">版本 2026-v2 · 点击阅读完整条款</span>
                       </span>
                       <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                     </button>
@@ -418,7 +430,7 @@
                     <input type="checkbox" id="f-agree" />
                     <div>
                       <strong>我已阅读并同意加入协议</strong>
-                      <span>同意公开会员名、会员编码与公开头像；知悉邮箱与车牌号仅作内部核验。</span>
+                      <span>同意公开会员名、会员编码与公开头像，并允许通过车牌反查编码；知悉邮箱严格保密且仅用于注销核验。</span>
                     </div>
                   </label>
                   <p class="field-error" data-err="agree" aria-live="polite"></p>
@@ -483,10 +495,10 @@
                   </div>
                 </div>
                 <h2 class="g1-profile-name">我的 Meea 空间</h2>
-                <p class="g1-profile-sub">加入移动电子眼联盟，或导入已有编码至本机名片</p>
+                <p class="g1-profile-sub">加入移动电子眼联盟，或导入已有编码/车牌至本机名片</p>
                 <div class="g1-empty-cta-row">
                   <button type="button" class="btn btn-filled" data-tab="join">立即加入联盟</button>
-                  <button type="button" class="btn btn-tonal" id="open-bind-btn">导入已有编码</button>
+                  <button type="button" class="btn btn-tonal" id="open-bind-btn">导入名片</button>
                 </div>
               </div>
             </div>
@@ -510,8 +522,8 @@
                   <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                 </span>
                 <span class="ios-row-main">
-                  <strong class="ios-row-title" id="row-bind-title">导入已有会员编码</strong>
-                  <span class="ios-row-desc" id="row-bind-desc">将您已注册的 8 位编码保存至本机</span>
+                  <strong class="ios-row-title" id="row-bind-title">导入已有会员名片</strong>
+                  <span class="ios-row-desc" id="row-bind-desc">输入 8 位编码或车牌号保存至本机</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
@@ -522,7 +534,7 @@
                 </span>
                 <span class="ios-row-main">
                   <strong class="ios-row-title">隐私与公开范围说明</strong>
-                  <span class="ios-row-desc">邮箱与车牌号严格隐藏，仅对外展示 3 项档案</span>
+                  <span class="ios-row-desc">支持编码/车牌查档案，电子邮箱严格保密</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
@@ -533,7 +545,7 @@
                 </span>
                 <span class="ios-row-main">
                   <strong class="ios-row-title">移动电子眼联盟加入协议</strong>
-                  <span class="ios-row-desc">当前适用版本 2026-v1</span>
+                  <span class="ios-row-desc">当前适用版本 2026-v2</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
@@ -559,7 +571,7 @@
                 </span>
                 <span class="ios-row-main">
                   <strong class="ios-row-title text-danger">注销联盟会员</strong>
-                  <span class="ios-row-desc">核验注册邮箱或车牌号后永久删除会员档案</span>
+                  <span class="ios-row-desc">核验注册电子邮箱后永久删除会员档案</span>
                 </span>
                 <svg class="ios-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </button>
@@ -618,14 +630,14 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head-row">
         <h3 id="agr-dlg-title">移动电子眼联盟加入协议</h3>
-        <span class="badge-chip badge-public">2026-v1</span>
+        <span class="badge-chip badge-public">2026-v2</span>
       </div>
       <div class="agreement-scroll">
-        <p><strong>1. 信息公开约定：</strong>您自愿加入移动电子眼联盟（Meea），并同意联盟通过 8 位会员编码向公众提供公开查询服务。</p>
-        <p><strong>2. 当前公开范围：</strong>现阶段公开查询仅展示您的<strong>会员名、会员编码及所选公开头像</strong>。电子邮箱与车牌号仅用于内部注册去重与注销核验，不在公开入口展示。</p>
+        <p><strong>1. 信息公开约定：</strong>您自愿加入移动电子眼联盟（Meea），并同意联盟通过 8 位会员编码或车牌号向公众提供公开查询服务。</p>
+        <p><strong>2. 公开与保密边界：</strong>现阶段公开查询返回您的<strong>会员编码、会员名及所选公开头像</strong>。车牌号仅用于查验去重及通过车牌反查您的会员编码；您的电子邮箱严格保密，不在公开入口展示。</p>
         <p><strong>3. 头像获取规范：</strong>会员头像仅支持引用系统认可的公开头像服务（DiceBear 或 GitHub 公开头像），不支持上传本地图片。</p>
         <p><strong>4. 后续扩展说明：</strong>随联盟功能演进，后期可能会在更新协议并公告的前提下公开更多合规信息。</p>
-        <p><strong>5. 随时注销权：</strong>您可随时凭 8 位会员编码与注册邮箱或车牌号注销会员，注销后公开查询将立即失效。</p>
+        <p><strong>5. 随时注销与安全核验：</strong>为防止他人通过车牌反查编码后恶意操作，您须凭 8 位会员编码与<strong>注册电子邮箱</strong>核验本人身份后注销会员，注销后公开查询将立即失效。</p>
       </div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-filled btn-block" id="agr-close-btn">已阅读</button>
@@ -640,15 +652,15 @@
       <div class="dialog-icon info-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
       </div>
-      <h3 id="priv-title">Meea 隐私与公开边界</h3>
+      <h3 id="priv-title">Meea 公开与安全边界</h3>
       <div class="privacy-dialog-list">
         <div>
-          <strong>公开查询仅返回 3 项</strong>
-          <p>会员名、8 位会员编码、公开头像（仅限 DiceBear 或 GitHub 公开头像）。</p>
+          <strong>支持编码或车牌查档案</strong>
+          <p>公开查询返回会员编码、会员名与公开头像（仅限 DiceBear 或 GitHub 公开头像）。</p>
         </div>
         <div>
-          <strong>严格保密不公开</strong>
-          <p>电子邮箱与车牌号仅在注册去重及本人注销核验时使用，公开接口绝不返回。</p>
+          <strong>邮箱严格保密与注销保护</strong>
+          <p>电子邮箱永不公开，且会员注销仅允许核验注册邮箱，防止他人凭车牌恶意注销。</p>
         </div>
       </div>
       <div class="dialog-actions">
@@ -657,20 +669,20 @@
     </form>
   </dialog>
 
-  <!-- Sheet 4: Import / Bind Existing Member Code -->
+  <!-- Sheet 4: Import / Bind Existing Member Code or Plate -->
   <dialog id="bind-dlg" class="md-dialog" aria-labelledby="bind-title">
     <form id="bind-form" class="dialog-inner dialog-left" novalidate>
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head-row">
-        <h3 id="bind-title">导入已有会员编码</h3>
+        <h3 id="bind-title">导入已有会员名片</h3>
         <button type="button" class="pill-icon-btn" id="bind-close-btn" aria-label="关闭">
           <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <p class="sheet-sub">输入您的 8 位会员编码，将在本地个人页面快捷展示您的公开身份卡。</p>
+      <p class="sheet-sub">输入 8 位会员编码或注册车牌号，即可查回并保存您的公开名片至本机。</p>
       <div class="field-group">
-        <label for="bind-code-input" class="field-label">8 位会员编码</label>
-        <input id="bind-code-input" class="m-input mono" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：3M4J3XMA" />
+        <label for="bind-code-input" class="field-label">会员编码或车牌号</label>
+        <input id="bind-code-input" class="m-input mono-soft" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="如 3M4J3XMA 或 京A88888" />
         <p class="field-error" id="bind-err" aria-live="polite"></p>
       </div>
       <div class="dialog-actions sheet-actions-gap">
@@ -680,7 +692,7 @@
     </form>
   </dialog>
 
-  <!-- Sheet 5: Cancel Membership Sheet (Two-Step inside sleek bottom sheet) -->
+  <!-- Sheet 5: Cancel Membership Sheet (Email-Only Verification) -->
   <dialog id="cancel-dlg" class="md-dialog" aria-labelledby="cancel-dlg-title">
     <div class="dialog-inner dialog-left">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -693,14 +705,14 @@
 
       <form id="cancel-form" novalidate>
         <div id="cancel-step-form">
-          <p class="sheet-sub">为防止他人恶意操作，注销需同时核验 8 位会员编码与注册时的电子邮箱或车牌号。</p>
+          <p class="sheet-sub">为防止他人凭公开编码或车牌恶意操作，注销须严格核验 8 位会员编码与注册电子邮箱。</p>
           <div class="field-group">
             <label for="c-code" class="field-label">8 位会员编码</label>
             <input id="c-code" class="m-input mono" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：3M4J3XMA" />
           </div>
           <div class="field-group">
-            <label for="c-cred" class="field-label">身份核验（注册邮箱 或 车牌号）</label>
-            <input id="c-cred" class="m-input" type="text" autocomplete="off" placeholder="输入注册时填写的电子邮箱或车牌号" />
+            <label for="c-cred" class="field-label">注册电子邮箱</label>
+            <input id="c-cred" class="m-input" type="email" inputmode="email" autocomplete="email" placeholder="输入注册时填写的电子邮箱" />
           </div>
           <p class="form-banner-error is-hidden" id="cancel-msg" role="alert"></p>
           <div class="dialog-actions sheet-actions-gap">

@@ -1,5 +1,4 @@
 import {
-  pigeonList,
   pigeonGetJson,
   pigeonPutJson,
   jsonResponse,
@@ -16,23 +15,12 @@ import {
   validatePublicAvatarUrl,
   toPublicProfile,
 } from "../../_lib/memberSchema.js";
-
-const MEMBERS_PREFIX = "members/";
-
-async function listAllMembers(env) {
-  const objects = await pigeonList(env, MEMBERS_PREFIX, 100);
-  const jsonObjects = objects.filter((obj) => obj.object_key?.endsWith(".json"));
-  const items = await Promise.all(
-    jsonObjects.map(async (obj) => {
-      try {
-        return await pigeonGetJson(env, obj.object_key);
-      } catch {
-        return null;
-      }
-    })
-  );
-  return items.filter(Boolean);
-}
+import {
+  MEMBERS_PREFIX,
+  listAllMembers,
+  findMemberByPlate,
+  savePlateIndex,
+} from "../../_lib/memberStore.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -66,15 +54,19 @@ export async function onRequestPost({ request, env }) {
       return errorResponse(avatarCheck.message, 400, "INVALID_AVATAR");
     }
 
-    const existingMembers = await listAllMembers(env);
+    const [existingMembers, dupPlateIndexed] = await Promise.all([
+      listAllMembers(env),
+      findMemberByPlate(env, plateNumber),
+    ]);
+
     const dupEmail = existingMembers.find((m) => (m.email || "").toLowerCase() === email);
     if (dupEmail) {
       return errorResponse("该邮箱已注册会员，如需重新注册请先注销原会员", 409, "DUPLICATE_EMAIL");
     }
 
-    const dupPlate = existingMembers.find(
-      (m) => (m.plateNumber || "").toUpperCase() === plateNumber
-    );
+    const dupPlate =
+      dupPlateIndexed ||
+      existingMembers.find((m) => normalizePlate(m.plateNumber) === plateNumber);
     if (dupPlate) {
       return errorResponse("该车牌号已注册会员，如需重新注册请先注销原会员", 409, "DUPLICATE_PLATE");
     }
@@ -107,6 +99,7 @@ export async function onRequestPost({ request, env }) {
     };
 
     await pigeonPutJson(env, `${MEMBERS_PREFIX}${memberCode}.json`, member);
+    await savePlateIndex(env, plateNumber, memberCode).catch(() => null);
 
     return jsonResponse(
       {
