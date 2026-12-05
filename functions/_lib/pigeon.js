@@ -1,7 +1,16 @@
+import {
+  deriveSubject,
+  encryptJsonEnvelope,
+  decryptJsonEnvelope,
+} from "./pigeonEnvelope.js";
+
 /**
- * Server-side Meea Pigeon PSP v1 storage client for Cloudflare Pages Functions.
+ * Server-side Meea Pigeon 0.2.0 (Zero-Knowledge E2EE / PGEN v1) storage client
+ * for Cloudflare Pages Functions.
  * Credentials are read exclusively from encrypted Cloudflare environment variables.
  */
+
+const PGEN_CONTENT_TYPE = "application/vnd.pigeon.enc+octet-stream";
 
 export function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify({ success: true, data }), {
@@ -41,16 +50,25 @@ export function generateId(prefix) {
 }
 
 function getConfig(env) {
-  const baseUrl = (env.PIGEON_API_URL || "").replace(/\/+$/, "");
-  const appKey = env.PIGEON_APP_KEY || "";
-  const appSecret = env.PIGEON_APP_SECRET || "";
+  const rawBaseUrl = String(env.PIGEON_API_URL || "")
+    .trim()
+    .replace(/\/+$/, "");
+  const baseUrl = rawBaseUrl.replace(/\/objects$/i, "");
+  const appKey = String(env.PIGEON_APP_KEY || "").trim();
+  const appSecret = String(env.PIGEON_APP_SECRET || "").trim();
+  const e2eeKey = String(env.PIGEON_E2EE_KEY || "").trim();
 
   if (!baseUrl || !appKey || !appSecret) {
     throw new Error("Server storage environment variables are not configured.");
   }
 
+  if (!e2eeKey) {
+    throw new Error("Missing PIGEON_E2EE_KEY for Pigeon 0.2.0 zero-knowledge encryption.");
+  }
+
   return {
     baseUrl,
+    e2eeKey,
     headers: {
       "X-Pigeon-App-Key": appKey,
       "X-Pigeon-App-Secret": appSecret,
@@ -58,83 +76,130 @@ function getConfig(env) {
   };
 }
 
-export async function pigeonList(env, prefix, limit = 100) {
-  const { baseUrl, headers } = getConfig(env);
-  const url = `${baseUrl}?prefix=${encodeURIComponent(prefix)}&limit=${limit}`;
-  const res = await fetch(url, { method: "GET", headers });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Pigeon list failed (${res.status}): ${text.slice(0, 200)}`);
+async function parseSafeJson(res, label) {
+  const text = await res.text().catch(() => "");
+  const trimmed = text.trim();
+  if (/^(?:<!doctype|<html)\b/i.test(trimmed)) {
+    throw new Error(
+      `${label} returned HTML instead of JSON (HTTP ${res.status}): check PIGEON_API_URL (/psp/v1/<space>/<bucket>)`
+    );
   }
-
-  const body = await res.json();
-  if (!body || body.success === false) {
-    throw new Error(body?.msg || "Pigeon list returned an error");
+  if (!trimmed) {
+    return null;
   }
-
-  return body.data?.objects || [];
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    throw new Error(`${label} returned invalid JSON (HTTP ${res.status}): ${trimmed.slice(0, 160)}`);
+  }
 }
 
-export async function pigeonGetJson(env, objectKey) {
-  const { baseUrl, headers } = getConfig(env);
-  const url = `${baseUrl}/${objectKey}`;
+export async function pigeonProbe(env) {
+  const { baseUrl, e2eeKey, headers } = getConfig(env);
+  const subject = await deriveSubject(e2eeKey, "__meea_health_probe__");
+  const url = `${baseUrl}/s/${subject}`;
   const res = await fetch(url, { method: "GET", headers });
 
   if (res.status === 404) {
-    return null;
+    const body = await parseSafeJson(res, "Pigeon probe");
+    if (body?.code === "ERR_OBJECT_NOT_FOUND") {
+      return { ok: true };
+    }
+    throw new Error(body?.msg || `Pigeon probe failed (404): ${body?.code || "NOT_FOUND"}`);
+  }
+
+  if (res.status === 200) {
+    const ct = String(res.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("text/html") || ct.includes("application/json")) {
+      await parseSafeJson(res, "Pigeon probe");
+      throw new Error("Pigeon probe returned unexpected non-binary payload (HTTP 200)");
+    }
+    return { ok: true };
+  }
+
+  const body = await parseSafeJson(res, "Pigeon probe");
+  throw new Error(
+    `Pigeon probe failed (${res.status}): ${body?.msg || body?.code || "unexpected response"}`
+  );
+}
+
+export async function pigeonGetJson(env, objectKey) {
+  const { baseUrl, e2eeKey, headers } = getConfig(env);
+  const subject = await deriveSubject(e2eeKey, objectKey);
+  const url = `${baseUrl}/s/${subject}`;
+  const res = await fetch(url, { method: "GET", headers });
+
+  if (res.status === 404) {
+    const body = await parseSafeJson(res, "Pigeon get");
+    if (body?.code === "ERR_OBJECT_NOT_FOUND") {
+      return null;
+    }
+    throw new Error(body?.msg || `Pigeon get failed (404): ${body?.code || "NOT_FOUND"}`);
   }
 
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Pigeon get failed (${res.status}): ${text.slice(0, 200)}`);
+    const body = await parseSafeJson(res, "Pigeon get");
+    throw new Error(
+      `Pigeon get failed (${res.status}): ${body?.msg || body?.code || "request failed"}`
+    );
   }
 
-  return res.json();
+  const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+  if (contentType.includes("text/html") || contentType.includes("application/json")) {
+    const body = await parseSafeJson(res, "Pigeon get");
+    throw new Error(
+      `Pigeon get unexpected JSON (${res.status}): ${body?.msg || body?.code || "unexpected payload"}`
+    );
+  }
+
+  const buf = await res.arrayBuffer();
+  return decryptJsonEnvelope(buf, e2eeKey, subject);
 }
 
 export async function pigeonPutJson(env, objectKey, payload) {
-  const { baseUrl, headers } = getConfig(env);
-  const url = `${baseUrl}/${objectKey}`;
+  const { baseUrl, e2eeKey, headers } = getConfig(env);
+  const subject = await deriveSubject(e2eeKey, objectKey);
+  const url = `${baseUrl}/s/${subject}`;
+  const cipherBytes = await encryptJsonEnvelope(payload, e2eeKey, subject);
+
   const res = await fetch(url, {
     method: "PUT",
     headers: {
       ...headers,
-      "Content-Type": "application/json; charset=utf-8",
+      "Content-Type": PGEN_CONTENT_TYPE,
     },
-    body: JSON.stringify(payload),
+    body: cipherBytes,
   });
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Pigeon put failed (${res.status}): ${text.slice(0, 200)}`);
-  }
-
-  const body = await res.json();
-  if (!body || body.success === false) {
-    throw new Error(body?.msg || "Pigeon put returned an error");
+  const body = await parseSafeJson(res, "Pigeon put");
+  if (!res.ok || !body || body.success === false) {
+    throw new Error(
+      `Pigeon put failed (${res.status}): ${body?.msg || body?.code || "write rejected"}`
+    );
   }
 
   return body.data;
 }
 
 export async function pigeonDelete(env, objectKey) {
-  const { baseUrl, headers } = getConfig(env);
-  const url = `${baseUrl}/${objectKey}`;
+  const { baseUrl, e2eeKey, headers } = getConfig(env);
+  const subject = await deriveSubject(e2eeKey, objectKey);
+  const url = `${baseUrl}/s/${subject}`;
   const res = await fetch(url, { method: "DELETE", headers });
 
   if (res.status === 404) {
-    return { deleted: false };
+    const body = await parseSafeJson(res, "Pigeon delete");
+    if (body?.code === "ERR_OBJECT_NOT_FOUND") {
+      return { deleted: false };
+    }
+    throw new Error(body?.msg || `Pigeon delete failed (404): ${body?.code || "NOT_FOUND"}`);
   }
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Pigeon delete failed (${res.status}): ${text.slice(0, 200)}`);
-  }
-
-  const body = await res.json();
-  if (!body || body.success === false) {
-    throw new Error(body?.msg || "Pigeon delete returned an error");
+  const body = await parseSafeJson(res, "Pigeon delete");
+  if (!res.ok || !body || body.success === false) {
+    throw new Error(
+      `Pigeon delete failed (${res.status}): ${body?.msg || body?.code || "delete failed"}`
+    );
   }
 
   return body.data;

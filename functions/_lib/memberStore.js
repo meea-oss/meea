@@ -1,4 +1,4 @@
-import { pigeonList, pigeonGetJson, pigeonPutJson, pigeonDelete } from "./pigeon.js";
+import { pigeonGetJson, pigeonPutJson, pigeonDelete } from "./pigeon.js";
 import { isValidMemberCode } from "./memberCode.js";
 import { normalizeEmail, normalizePlate } from "./memberSchema.js";
 import { sha256Hex } from "./crypto.js";
@@ -7,6 +7,8 @@ export const MEMBERS_PREFIX = "members/";
 const EMAILS_PREFIX = "emails/";
 const PLATES_PREFIX = "plates/";
 const ACTIVATIONS_PREFIX = "activations/";
+const PENDING_EMAILS_PREFIX = "pending-emails/";
+const PENDING_PLATES_PREFIX = "pending-plates/";
 const OTPS_PREFIX = "otps/";
 const SESSIONS_PREFIX = "sessions/";
 
@@ -31,6 +33,14 @@ function activationKeyByHash(tokenHash) {
   return `${ACTIVATIONS_PREFIX}${tokenHash}.json`;
 }
 
+async function pendingEmailIndexKey(rawEmail) {
+  return `${PENDING_EMAILS_PREFIX}${await sha256Hex(normalizeEmail(rawEmail))}.json`;
+}
+
+async function pendingPlateIndexKey(rawPlate) {
+  return `${PENDING_PLATES_PREFIX}${await sha256Hex(normalizePlate(rawPlate))}.json`;
+}
+
 async function otpKeyByEmail(rawEmail) {
   return `${OTPS_PREFIX}${await sha256Hex(normalizeEmail(rawEmail))}.json`;
 }
@@ -39,19 +49,9 @@ async function sessionKeyByToken(rawSessionToken) {
   return `${SESSIONS_PREFIX}${await sha256Hex(rawSessionToken)}.json`;
 }
 
-export async function listAllMembers(env) {
-  const objects = await pigeonList(env, MEMBERS_PREFIX, 100);
-  const jsonObjects = objects.filter((obj) => obj.object_key?.endsWith(".json"));
-  const items = await Promise.all(
-    jsonObjects.map(async (obj) => {
-      try {
-        return await pigeonGetJson(env, obj.object_key);
-      } catch {
-        return null;
-      }
-    })
-  );
-  return items.filter(Boolean);
+function isExpiredIso(isoString) {
+  const exp = Date.parse(isoString || "");
+  return !Number.isFinite(exp) || Date.now() > exp;
 }
 
 export async function findMemberByCode(env, rawCode) {
@@ -93,20 +93,16 @@ export async function findMemberByEmail(env, rawEmail) {
   if (!email) return null;
 
   const idxKey = await emailIndexKey(email);
-  const idxRecord = await pigeonGetJson(env, idxKey).catch(() => null);
-  if (idxRecord?.memberCode && isValidMemberCode(idxRecord.memberCode)) {
-    const member = await findMemberByCode(env, idxRecord.memberCode);
-    if (member && normalizeEmail(member.email) === email) {
-      return member;
-    }
+  const idxRecord = await pigeonGetJson(env, idxKey);
+  if (!idxRecord?.memberCode || !isValidMemberCode(idxRecord.memberCode)) {
+    return null;
   }
 
-  const allMembers = await listAllMembers(env);
-  const matched = allMembers.find((m) => normalizeEmail(m.email) === email) || null;
-  if (matched) {
-    await saveEmailIndex(env, email, matched.memberCode).catch(() => null);
+  const member = await findMemberByCode(env, idxRecord.memberCode);
+  if (member && normalizeEmail(member.email) === email) {
+    return member;
   }
-  return matched;
+  return null;
 }
 
 export async function findMemberByPlate(env, rawPlate) {
@@ -114,52 +110,48 @@ export async function findMemberByPlate(env, rawPlate) {
   if (!plate) return null;
 
   const idxKey = await plateIndexKey(plate);
-  const idxRecord = await pigeonGetJson(env, idxKey).catch(() => null);
-  if (idxRecord?.memberCode && isValidMemberCode(idxRecord.memberCode)) {
-    const member = await findMemberByCode(env, idxRecord.memberCode);
-    if (member && normalizePlate(member.plateNumber) === plate) {
-      return member;
-    }
+  const idxRecord = await pigeonGetJson(env, idxKey);
+  if (!idxRecord?.memberCode || !isValidMemberCode(idxRecord.memberCode)) {
+    return null;
   }
 
-  const allMembers = await listAllMembers(env);
-  const matched = allMembers.find((m) => normalizePlate(m.plateNumber) === plate) || null;
-  if (matched) {
-    await savePlateIndex(env, plate, matched.memberCode).catch(() => null);
+  const member = await findMemberByCode(env, idxRecord.memberCode);
+  if (member && normalizePlate(member.plateNumber) === plate) {
+    return member;
   }
-  return matched;
+  return null;
 }
 
-/* ==================== PENDING ACTIVATIONS (24H) ==================== */
-export async function listActivePendingActivations(env) {
-  const objects = await pigeonList(env, ACTIVATIONS_PREFIX, 100);
-  const jsonObjects = objects.filter((obj) => obj.object_key?.endsWith(".json"));
-  const now = Date.now();
-  const active = [];
-
-  for (const obj of jsonObjects) {
-    try {
-      const record = await pigeonGetJson(env, obj.object_key);
-      if (!record) continue;
-      const exp = Date.parse(record.expiresAt || "");
-      if (!Number.isFinite(exp) || now > exp) {
-        await pigeonDelete(env, obj.object_key).catch(() => null);
-        continue;
-      }
-      active.push(record);
-    } catch {
-      // Ignore transient read failures
-    }
-  }
-
-  return active;
-}
-
-export async function savePendingActivation(env, rawToken, record) {
+/* ==================== PENDING ACTIVATIONS (24H, O(1) E2EE INDEXES) ==================== */
+export async function saveActivationRecordOnly(env, rawToken, record) {
   const tokenHash = await sha256Hex(rawToken);
   const key = activationKeyByHash(tokenHash);
   const payload = { ...record, tokenHash };
   await pigeonPutJson(env, key, payload);
+  return payload;
+}
+
+export async function savePendingIndexes(env, { tokenHash, email, plateNumber, expiresAt }) {
+  const normEmail = normalizeEmail(email);
+  const normPlate = normalizePlate(plateNumber);
+  const indexBody = {
+    tokenHash,
+    email: normEmail,
+    plateNumber: normPlate,
+    expiresAt,
+  };
+  await pigeonPutJson(env, await pendingEmailIndexKey(normEmail), indexBody);
+  await pigeonPutJson(env, await pendingPlateIndexKey(normPlate), indexBody);
+}
+
+export async function savePendingActivation(env, rawToken, record) {
+  const payload = await saveActivationRecordOnly(env, rawToken, record);
+  try {
+    await savePendingIndexes(env, payload);
+  } catch (err) {
+    await deletePendingActivation(env, payload).catch(() => null);
+    throw err;
+  }
   return payload;
 }
 
@@ -170,9 +162,93 @@ export async function getPendingActivationByToken(env, rawToken) {
   return pigeonGetJson(env, key);
 }
 
-export async function deletePendingActivationByHash(env, tokenHash) {
+export async function deleteActivationRecordOnly(env, tokenHash) {
   if (!tokenHash) return;
   await pigeonDelete(env, activationKeyByHash(tokenHash)).catch(() => null);
+}
+
+export async function deletePendingActivation(env, targetOrHash) {
+  const target =
+    typeof targetOrHash === "string" ? { tokenHash: targetOrHash } : targetOrHash || {};
+  const tokenHash = String(target.tokenHash || "").trim();
+  if (!tokenHash) return;
+
+  let email = normalizeEmail(target.email);
+  let plateNumber = normalizePlate(target.plateNumber);
+
+  if (!email || !plateNumber) {
+    const record = await pigeonGetJson(env, activationKeyByHash(tokenHash)).catch(() => null);
+    if (record) {
+      email = email || normalizeEmail(record.email);
+      plateNumber = plateNumber || normalizePlate(record.plateNumber);
+    }
+  }
+
+  await pigeonDelete(env, activationKeyByHash(tokenHash)).catch(() => null);
+
+  if (email) {
+    const eKey = await pendingEmailIndexKey(email);
+    const eIdx = await pigeonGetJson(env, eKey).catch(() => null);
+    if (eIdx && (eIdx.tokenHash === tokenHash || isExpiredIso(eIdx.expiresAt))) {
+      await pigeonDelete(env, eKey).catch(() => null);
+    }
+  }
+
+  if (plateNumber) {
+    const pKey = await pendingPlateIndexKey(plateNumber);
+    const pIdx = await pigeonGetJson(env, pKey).catch(() => null);
+    if (pIdx && (pIdx.tokenHash === tokenHash || isExpiredIso(pIdx.expiresAt))) {
+      await pigeonDelete(env, pKey).catch(() => null);
+    }
+  }
+}
+
+export async function deletePendingActivationByHash(env, tokenHash, email, plateNumber) {
+  await deletePendingActivation(env, { tokenHash, email, plateNumber });
+}
+
+export async function findPendingActivationByEmail(env, rawEmail) {
+  const email = normalizeEmail(rawEmail);
+  if (!email) return null;
+
+  const idxKey = await pendingEmailIndexKey(email);
+  const idx = await pigeonGetJson(env, idxKey);
+  if (!idx?.tokenHash) return null;
+
+  if (isExpiredIso(idx.expiresAt)) {
+    await deletePendingActivation(env, idx);
+    return null;
+  }
+
+  const record = await pigeonGetJson(env, activationKeyByHash(idx.tokenHash));
+  if (!record || isExpiredIso(record.expiresAt)) {
+    await deletePendingActivation(env, idx);
+    return null;
+  }
+
+  return record;
+}
+
+export async function findPendingActivationByPlate(env, rawPlate) {
+  const plate = normalizePlate(rawPlate);
+  if (!plate) return null;
+
+  const idxKey = await pendingPlateIndexKey(plate);
+  const idx = await pigeonGetJson(env, idxKey);
+  if (!idx?.tokenHash) return null;
+
+  if (isExpiredIso(idx.expiresAt)) {
+    await deletePendingActivation(env, idx);
+    return null;
+  }
+
+  const record = await pigeonGetJson(env, activationKeyByHash(idx.tokenHash));
+  if (!record || isExpiredIso(record.expiresAt)) {
+    await deletePendingActivation(env, idx);
+    return null;
+  }
+
+  return record;
 }
 
 /* ==================== LOGIN OTPS (10 MIN) ==================== */
@@ -204,8 +280,7 @@ export async function getSession(env, rawSessionToken) {
   const record = await pigeonGetJson(env, key);
   if (!record) return null;
 
-  const exp = Date.parse(record.expiresAt || "");
-  if (!Number.isFinite(exp) || Date.now() > exp) {
+  if (isExpiredIso(record.expiresAt)) {
     await pigeonDelete(env, key).catch(() => null);
     return null;
   }

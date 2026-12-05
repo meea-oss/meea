@@ -13,9 +13,10 @@
 
 ## 环境变量（Cloudflare 加密 Secret，勿提交到公开仓库）
 
-- `PIGEON_API_URL`
+- `PIGEON_API_URL`（Pigeon 0.2.0 地址：`https://pigeon.meea.top/psp/v1/<space>/<bucket>`）
 - `PIGEON_APP_KEY`
 - `PIGEON_APP_SECRET`
+- `PIGEON_E2EE_KEY`（Meea 服务端持有的零知识客户端主加密密钥，用于本地 PGEN v1 信封加解密，绝不上传至 Pigeon）
 - `SMTP_HOST`（如 `smtp.zoho.com` 或 `smtppro.zoho.com`）
 - `SMTP_PORT`（推荐 `465` SSL/TLS）
 - `SMTP_USER`（发信邮箱账号）

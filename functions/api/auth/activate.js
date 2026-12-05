@@ -32,19 +32,19 @@ export async function onRequestPost({ request, env }) {
 
     const exp = Date.parse(pending.expiresAt || "");
     if (!Number.isFinite(exp) || Date.now() > exp) {
-      await deletePendingActivationByHash(env, pending.tokenHash);
+      await deletePendingActivationByHash(env, pending.tokenHash, pending.email, pending.plateNumber);
       return errorResponse("激活链接已超过 24 小时有效期，请重新提交注册", 410, "ACTIVATION_EXPIRED");
     }
 
     const dupEmail = await findMemberByEmail(env, pending.email);
     if (dupEmail) {
-      await deletePendingActivationByHash(env, pending.tokenHash);
+      await deletePendingActivationByHash(env, pending.tokenHash, pending.email, pending.plateNumber);
       return errorResponse("该邮箱已激活注册，请直接登录", 409, "ALREADY_ACTIVATED");
     }
 
     const dupPlate = await findMemberByPlate(env, pending.plateNumber);
     if (dupPlate) {
-      await deletePendingActivationByHash(env, pending.tokenHash);
+      await deletePendingActivationByHash(env, pending.tokenHash, pending.email, pending.plateNumber);
       return errorResponse("该车牌号已被其他会员绑定，无法完成激活", 409, "DUPLICATE_PLATE");
     }
 
@@ -83,7 +83,7 @@ export async function onRequestPost({ request, env }) {
     await pigeonPutJson(env, `${MEMBERS_PREFIX}${memberCode}.json`, member);
     await saveEmailIndex(env, member.email, memberCode);
     await savePlateIndex(env, member.plateNumber, memberCode);
-    await deletePendingActivationByHash(env, pending.tokenHash);
+    await deletePendingActivationByHash(env, pending.tokenHash, pending.email, pending.plateNumber);
 
     const { cookieHeader } = await createMemberSession(env, request, member);
 

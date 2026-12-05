@@ -1,13 +1,13 @@
-import { pigeonList, jsonResponse, errorResponse } from "../_lib/pigeon.js";
+import { pigeonProbe, jsonResponse, errorResponse } from "../_lib/pigeon.js";
 
 export async function onRequestGet({ env }) {
   try {
     const started = Date.now();
-    await pigeonList(env, "", 1);
+    await pigeonProbe(env);
     return jsonResponse({
       status: "ok",
       runtime: "cloudflare-pages-functions",
-      storage: "meea-pigeon",
+      storage: "meea-pigeon-v2-e2ee",
       latencyMs: Date.now() - started,
       timestamp: new Date().toISOString(),
     });

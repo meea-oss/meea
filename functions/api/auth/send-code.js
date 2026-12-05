@@ -4,7 +4,7 @@ import {
   OTP_TTL_MS,
   OTP_COOLDOWN_MS,
   findMemberByEmail,
-  listActivePendingActivations,
+  findPendingActivationByEmail,
   getLoginOtp,
   saveLoginOtp,
   deleteLoginOtp,
@@ -31,9 +31,7 @@ export async function onRequestPost({ request, env }) {
 
     const member = await findMemberByEmail(env, email);
     if (!member) {
-      const pending = (await listActivePendingActivations(env)).find(
-        (p) => normalizeEmail(p.email) === email
-      );
+      const pending = await findPendingActivationByEmail(env, email);
       if (pending) {
         return errorResponse(
           "该账号尚未激活，请先前往邮箱点击激活链接完成激活",

@@ -2,6 +2,7 @@
 PIGEON_API_URL=https://pigeon.meea.top/psp/v1/<space>/<bucket>
 PIGEON_APP_KEY=<your-pigeon-app-key>
 PIGEON_APP_SECRET=<your-pigeon-app-secret>
+PIGEON_E2EE_KEY=<your-64-hex-e2ee-master-key>
 
 # Outbound SMTP (Zoho Mail implicit TLS port 465)
 SMTP_HOST=smtp.zoho.com

@@ -2,7 +2,7 @@ import { jsonResponse, errorResponse } from "../../_lib/pigeon.js";
 import { EMAIL_REGEX, normalizeEmail, toPrivateAccountProfile } from "../../_lib/memberSchema.js";
 import {
   findMemberByEmail,
-  listActivePendingActivations,
+  findPendingActivationByEmail,
 } from "../../_lib/memberStore.js";
 import { verifyPassword } from "../../_lib/crypto.js";
 import { createMemberSession } from "../../_lib/session.js";
@@ -23,9 +23,7 @@ export async function onRequestPost({ request, env }) {
 
     const member = await findMemberByEmail(env, email);
     if (!member) {
-      const pending = (await listActivePendingActivations(env)).find(
-        (p) => normalizeEmail(p.email) === email
-      );
+      const pending = await findPendingActivationByEmail(env, email);
       if (pending) {
         return errorResponse(
           "该账号尚未激活，请先前往邮箱点击 24 小时内有效的激活链接",

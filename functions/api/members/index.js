@@ -16,9 +16,10 @@ import {
   ACTIVATION_TTL_MS,
   findMemberByEmail,
   findMemberByPlate,
-  listActivePendingActivations,
+  findPendingActivationByEmail,
+  findPendingActivationByPlate,
   savePendingActivation,
-  deletePendingActivationByHash,
+  deletePendingActivation,
 } from "../../_lib/memberStore.js";
 import { hashPassword, randomToken } from "../../_lib/crypto.js";
 import { isMailerConfigured, sendMail, buildActivationEmailHtml } from "../../_lib/mailer.js";
@@ -80,8 +81,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // 2. Check non-expired pending activations
-    const activePending = await listActivePendingActivations(env);
-    const pendingByEmail = activePending.find((p) => normalizeEmail(p.email) === email);
+    const pendingByEmail = await findPendingActivationByEmail(env, email);
     if (pendingByEmail) {
       return errorResponse(
         "该邮箱已提交注册待激活，请前往邮箱点击激活链接（24 小时内有效）",
@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const pendingByPlate = activePending.find((p) => normalizePlate(p.plateNumber) === plateNumber);
+    const pendingByPlate = await findPendingActivationByPlate(env, plateNumber);
     if (pendingByPlate) {
       return errorResponse(
         "该车牌号当前已有待激活的注册申请，请等待激活或 24 小时过期后再试",
@@ -132,7 +132,7 @@ export async function onRequestPost({ request, env }) {
       });
     } catch (mailErr) {
       // Roll back pending entry so user isn't blocked from retrying if SMTP fails
-      await deletePendingActivationByHash(env, savedPending.tokenHash);
+      await deletePendingActivation(env, savedPending);
       throw new Error(
         mailErr instanceof Error ? `激活邮件发送失败：${mailErr.message}` : "激活邮件发送失败"
       );

@@ -3,9 +3,10 @@ import { EMAIL_REGEX, normalizeEmail } from "../../_lib/memberSchema.js";
 import {
   OTP_COOLDOWN_MS,
   findMemberByEmail,
-  listActivePendingActivations,
-  savePendingActivation,
-  deletePendingActivationByHash,
+  findPendingActivationByEmail,
+  saveActivationRecordOnly,
+  savePendingIndexes,
+  deleteActivationRecordOnly,
 } from "../../_lib/memberStore.js";
 import { randomToken } from "../../_lib/crypto.js";
 import { isMailerConfigured, sendMail, buildActivationEmailHtml } from "../../_lib/mailer.js";
@@ -27,8 +28,7 @@ export async function onRequestPost({ request, env }) {
       return errorResponse("该账号已完成激活，请直接登录", 409, "ALREADY_ACTIVATED");
     }
 
-    const activePending = await listActivePendingActivations(env);
-    const pending = activePending.find((p) => normalizeEmail(p.email) === email);
+    const pending = await findPendingActivationByEmail(env, email);
     if (!pending) {
       return errorResponse(
         "未找到待激活的注册记录（或已超过 24 小时有效期），请重新提交注册",
@@ -47,7 +47,7 @@ export async function onRequestPost({ request, env }) {
     const nowIso = new Date().toISOString();
     const { tokenHash: oldTokenHash, ...rest } = pending;
 
-    const newPending = await savePendingActivation(env, rawToken, {
+    const newPending = await saveActivationRecordOnly(env, rawToken, {
       ...rest,
       lastSentAt: nowIso,
     });
@@ -62,13 +62,14 @@ export async function onRequestPost({ request, env }) {
         html: buildActivationEmailHtml({ displayName: pending.displayName, activateUrl }),
       });
     } catch (mailErr) {
-      await deletePendingActivationByHash(env, newPending.tokenHash);
+      await deleteActivationRecordOnly(env, newPending.tokenHash);
       throw new Error(
         mailErr instanceof Error ? `激活邮件发送失败：${mailErr.message}` : "激活邮件发送失败"
       );
     }
 
-    await deletePendingActivationByHash(env, oldTokenHash);
+    await savePendingIndexes(env, newPending);
+    await deleteActivationRecordOnly(env, oldTokenHash);
 
     return jsonResponse({
       sent: true,
